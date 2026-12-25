@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Access request</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef3f1;--card:#fff;--ink:#12312b;--line:#b9ccc6;--go:#0b6e55}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1d1a;--card:#172b26;--ink:#e4f1ec;--line:#35524a;--go:#178566}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.6}
+main{max-width:26rem;margin:auto;padding:20px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h1{font-size:1.5rem}h2{font-size:1.1rem;margin:0 0 8px}
+input,button{font:inherit;box-sizing:border-box;width:100%;margin-top:8px;padding:10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit}
+input[type=checkbox]{width:auto;margin-right:6px}
+button{background:var(--go);color:#fff;border:0}button:disabled{opacity:.4}
+img{max-width:100%;border-radius:8px;margin-top:8px}
+video,img{width:100%;border-radius:8px;transform:none}video{transform:scaleX(-1)}
+a.btn{display:block;text-align:center;margin-top:8px;padding:10px;border-radius:8px;background:var(--go);color:#fff;text-decoration:none}
+[hidden]{display:none!important}
+</style></head><body><main>
+<section id="consent">
+<h1>Consent Window</h1>
+<p>For identity verification, please provide a selfie and share your current location.</p>
+<p>They are sent on WhatsApp to our team only, and deleted within 7 days.</p>
+<button id="agree">I agree, continue</button>
+</section>
+<section id="cam" hidden>
+<h2>Your selfie</h2>
+<video id="video" autoplay playsinline muted></video>
+<img id="prev" alt="Your captured selfie" hidden>
+<button id="capture" disabled>Capture</button>
+<button id="retake" hidden>Retake</button>
+<button id="loc" hidden>Allow location</button>
+</section>
+<section id="sendbox" hidden>
+<h2>Send to our team</h2>
+<a class="btn" id="chat" target="_blank" rel="noopener">1. Send location</a>
+<button id="send" disabled>2. Send selfie on WhatsApp</button>
+<p>For the selfie, choose WhatsApp, pick the same chat  and tap Send.</p>
+</section>
+<p id="msg" role="status"></p>
+<button id="quit" hidden>Don't send</button>
+<section id="welcome" hidden><h1>Welcome</h1><p>Thank you. You are now on our website.</p></section>
+<section id="nf" hidden><h1>404 ERROR</h1><p>Your selfie and location were not sent.</p><button onclick="location.reload()">Try again</button></section>
+</main>
+<script>
+const BOT = "8801XXXXXXXXX"; // WhatsApp Business API number, digits only
+const API = "https://YOUR-WORKER.workers.dev"; // your Worker address
+const SID = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2,"0")).join("");
+const $ = id => document.getElementById(id);
+const say = t => $("msg").textContent = t;
+let file, text, stream;
+async function startCamera(){
+  file = null; say("");
+  $("prev").hidden = $("retake").hidden = $("loc").hidden = $("sendbox").hidden = true;
+  $("video").hidden = $("capture").hidden = false;
+  $("send").disabled = true;
+  $("capture").disabled = true;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}, audio:false});
+    $("video").srcObject = stream;
+    $("video").onloadedmetadata = () => $("capture").disabled = false;
+  }catch(e){ show("nf"); }
+}
+$("agree").onclick = () => { $("consent").hidden = true; $("cam").hidden = $("quit").hidden = false; startCamera(); };
+$("capture").onclick = () => {
+  const v = $("video"), c = document.createElement("canvas");
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0);
+  c.toBlob(b => {
+    file = new File([b], "selfie.jpg", {type:"image/jpeg"});
+    $("prev").src = URL.createObjectURL(file);
+    stream.getTracks().forEach(t => t.stop());
+    $("video").hidden = $("capture").hidden = true;
+    $("prev").hidden = $("retake").hidden = false;
+    getLocation();
+  }, "image/jpeg", 0.9);
+};
+$("retake").onclick = startCamera;
+function getLocation(){
+  say("Getting your location...");
+  navigator.geolocation.getCurrentPosition(p => {
+    text = `Access request REQ-${SID}\nLocation: https://maps.google.com/?q=${p.coords.latitude},${p.coords.longitude}`;
+    $("chat").href = `https://wa.me/${BOT}?text=${encodeURIComponent(text)}`;
+    $("loc").hidden = true; $("sendbox").hidden = false; say("Location captured.");
+    $("sendbox").scrollIntoView({behavior:"smooth"});
+  }, () => show("nf"),
+  {enableHighAccuracy:true, timeout:15000});
+}
+$("loc").onclick = getLocation;
+$("send").onclick = async () => {
+  const data = {files:[file], text};
+  if(!navigator.canShare || !navigator.canShare(data)) return show("nf");
+  try{ await navigator.share(data); await verify(); }catch(e){ show("nf"); }
+};
+function show(id){
+  if(stream) stream.getTracks().forEach(t => t.stop());
+  ["consent","cam","sendbox","quit"].forEach(x => $(x).hidden = true);
+  $(id).hidden = false; say(""); window.scrollTo(0,0);
+}
+async function verify(){
+  $("send").disabled = true;
+  say("Checking that your messages arrived...");
+  for(let i = 0; i < 40; i++){
+    try{
+      const j = await (await fetch(`${API}/status?s=${SID}`, {cache:"no-store"})).json();
+      if(!$("nf").hidden) return;
+      if(j.ok) return show("welcome");
+    }catch(e){}
+    await new Promise(r => setTimeout(r, 3000));
+  }
+  show("nf");
+}
+$("quit").onclick = () => show("nf");
+$("chat").addEventListener("click", () => { $("send").disabled = false; });
+</script></body></html>
