@@ -1,91 +1,346 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Consent Window</title>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consent Verification</title>
+
 <style>
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;color:#08394a;text-align:center;font:16px/1.5 system-ui,sans-serif;
-background:radial-gradient(ellipse at 20% 10%,#f4fdff,transparent 55%),radial-gradient(ellipse at 85% 85%,#e6fafe,transparent 45%),#bfe8f2;background-attachment:fixed}
-.glass{background:linear-gradient(135deg,rgba(255,255,255,.45),rgba(255,255,255,.08) 45%,rgba(255,255,255,.25));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 2px 3px #fff,inset 0 -10px 22px rgba(255,255,255,.45),0 16px 40px rgba(8,90,115,.18)}
-main{width:100%;max-width:25rem;padding:22px;border-radius:36px}
-h1{margin:0 0 6px;font-size:2.4rem;letter-spacing:.08em}
-video,img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:24px;background:rgba(255,255,255,.3)}
-video{transform:scaleX(-1)}
-button,a{display:block;width:100%;margin-top:12px;padding:13px;border-radius:99px;font:600 1rem system-ui;color:#08394a;cursor:pointer;text-decoration:none}
-button:disabled{opacity:.5}
-#info{white-space:pre-line;word-break:break-word;margin-top:12px}
-</style></head><body>
-<main class="glass">
-<h1>C.W</h1>
-<p>For identity verification, please provide a selfie and share your current location.</p>
-<section id="main">
-<video id="video" autoplay playsinline muted></video>
-<img id="prev" alt="Your selfie" hidden>
-<button class="glass" id="capture">Open camera</button>
-<button class="glass" id="retake" hidden>Retake</button>
-<p id="info" role="status"></p>
-<div id="sendbox" hidden>
-<a class="glass" id="chat" target="_blank" rel="noopener">Open chat</a>
-<button class="glass" id="send" hidden>Send on WhatsApp</button>
-<button class="glass" id="dl" hidden>Download selfie</button>
-<p id="howto"></p>
-</div>
-</section>
-<section id="nf" hidden><h2>404 ERROR</h2><button class="glass" onclick="location.reload()">Try again</button></section>
-</main>
-<script>
-const SITE = "home.html"; // page to open after sending
-const $ = id => document.getElementById(id);
-const info = t => $("info").textContent = t;
-let stream, file, text;
-function stop(){ stream?.getTracks().forEach(t => t.stop()); stream = null; }
-function fail(){ stop(); $("main").hidden = true; $("nf").hidden = false; }
-async function openCamera(){
-  $("capture").disabled = true;
-  try{
-    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1920},height:{ideal:1080}}});
-    $("video").srcObject = stream;
-    await $("video").play();
-    $("capture").textContent = "Capture"; $("capture").disabled = false;
-  }catch(e){ fail(); }
+* {
+  box-sizing: border-box;
 }
-$("capture").onclick = () => {
-  if(!stream) return openCamera();
-  const v = $("video"), c = document.createElement("canvas");
-  c.width = v.videoWidth; c.height = v.videoHeight;
-  c.getContext("2d").drawImage(v,0,0);
-  $("capture").disabled = true;
-  c.toBlob(b => {
-    file = new File([b],"selfie-hd.jpg",{type:"image/jpeg"});
-    $("prev").src = URL.createObjectURL(file);
-    stop();
-    $("video").hidden = $("capture").hidden = true;
-    $("prev").hidden = false;
-    info("Getting your location...");
-    navigator.geolocation.getCurrentPosition(p => {
-      const loc = `https://maps.google.com/?q=${p.coords.latitude},${p.coords.longitude}`;
-      text = `Recent selfie & current location\n${loc}`;
-      info(text);
-      $("chat").href = `https://wa.me/darklakeorg?text=${encodeURIComponent(text)}`;
-      const canFile = navigator.canShare && navigator.canShare({files:[file]});
-      $("send").hidden = !canFile;
-      $("dl").hidden = canFile;
-      $("howto").textContent = canFile
-        ? "Tap Send on WhatsApp, pick @darklakeorg, then tap the WhatsApp send arrow."
-        : "Download the selfie, tap Open chat, then attach the downloaded photo and tap send in WhatsApp.";
-      $("sendbox").hidden = $("retake").hidden = false;
-    }, fail, {enableHighAccuracy:true,timeout:15000});
-  },"image/jpeg",0.95);
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 25px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg,#b7eaf2,#e8fbff,#b4e8f0);
+  color: #073e50;
+}
+
+.container {
+  width: 100%;
+  max-width: 600px;
+  padding: 30px;
+  border-radius: 38px;
+  text-align: center;
+  background: rgba(255,255,255,.40);
+  border: 1px solid rgba(255,255,255,.8);
+  box-shadow: 0 15px 45px rgba(20,90,110,.12);
+}
+
+h1 {
+  font-size: 30px;
+  line-height: 1.35;
+  margin: 5px 0 25px;
+}
+
+.description {
+  font-size: 18px;
+  line-height: 1.7;
+  margin-bottom: 25px;
+}
+
+video, canvas, .preview {
+  width: 100%;
+  max-height: 480px;
+  object-fit: cover;
+  border-radius: 28px;
+  background: #173a3a;
+}
+
+canvas {
+  display: none;
+}
+
+button {
+  width: 100%;
+  padding: 19px;
+  border: 1px solid white;
+  border-radius: 50px;
+  margin-top: 17px;
+  background: rgba(255,255,255,.75);
+  color: #073e50;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 7px 20px rgba(0,80,100,.08);
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+button.primary {
+  background: #07536b;
+  color: white;
+}
+
+.info {
+  margin: 20px 0;
+  line-height: 1.8;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.consent {
+  margin-top: 20px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.consent input {
+  margin-right: 8px;
+}
+
+.status {
+  font-size: 14px;
+  margin-top: 12px;
+  color: #07536b;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>
+For identity verification, please provide a selfie and share your current location.
+</h1>
+
+<p class="description">
+Your camera and location will only be accessed after your permission.
+</p>
+
+<video id="video" autoplay playsinline></video>
+
+<canvas id="canvas"></canvas>
+
+<img id="preview" class="preview"
+style="display:none" alt="Your selfie preview">
+
+<label class="consent">
+<input type="checkbox" id="consent">
+I voluntarily agree to capture and share my selfie and current location with the designated recipient.
+</label>
+
+<button id="cameraBtn" class="primary">
+Enable Camera
+</button>
+
+<button id="captureBtn" disabled>
+Capture Selfie & Location
+</button>
+
+<div class="info" id="locationInfo">
+Location not captured.
+</div>
+
+<div class="status" id="status"></div>
+
+<button id="retakeBtn" style="display:none">
+Retake Selfie
+</button>
+
+<button id="shareBtn" class="primary" disabled>
+Send on WhatsApp
+</button>
+
+<button id="enterBtn" disabled>
+Enter Website
+</button>
+
+<p class="info">
+Your selfie and location are not uploaded or stored by this page.
+You control whether to share them.
+</p>
+
+</div>
+
+<script>
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const preview = document.getElementById("preview");
+
+const cameraBtn = document.getElementById("cameraBtn");
+const captureBtn = document.getElementById("captureBtn");
+const retakeBtn = document.getElementById("retakeBtn");
+const shareBtn = document.getElementById("shareBtn");
+const enterBtn = document.getElementById("enterBtn");
+
+const consent = document.getElementById("consent");
+const status = document.getElementById("status");
+const locationInfo = document.getElementById("locationInfo");
+
+let stream = null;
+let selfieBlob = null;
+let locationLink = null;
+
+cameraBtn.onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" },
+      audio: false
+    });
+
+    video.srcObject = stream;
+    captureBtn.disabled = false;
+    cameraBtn.style.display = "none";
+    status.textContent = "Camera ready.";
+  } catch (error) {
+    status.textContent = "Camera permission was not granted.";
+  }
 };
-$("retake").onclick = () => location.reload();
-$("send").onclick = async () => {
-  try{
-    await navigator.share({files:[file], text});
-    location.href = SITE;
-  }catch(e){ /* user cancelled the share sheet, stay on this page */ }
+
+captureBtn.onclick = async () => {
+
+  if (!consent.checked) {
+    alert("Please provide your consent first.");
+    return;
+  }
+
+  if (!stream) return;
+
+  status.textContent = "Capturing selfie and requesting location...";
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  const ctx = canvas.getContext("2d");
+  ctx.translate(canvas.width, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(video, 0, 0);
+
+  selfieBlob = await new Promise(resolve =>
+    canvas.toBlob(resolve, "image/jpeg", 0.90)
+  );
+
+  preview.src = URL.createObjectURL(selfieBlob);
+  preview.style.display = "block";
+  video.style.display = "none";
+
+  stream.getTracks().forEach(track => track.stop());
+  stream = null;
+
+  navigator.geolocation.getCurrentPosition(
+    position => {
+
+      const lat = position.coords.latitude;
+      const lng = position.coords.longitude;
+
+      locationLink =
+        `https://maps.google.com/?q=${lat},${lng}`;
+
+      locationInfo.innerHTML =
+        "Current location:<br>" +
+        `<a href="${locationLink}" target="_blank">View on Google Maps</a>`;
+
+      finishCapture();
+
+    },
+    error => {
+      status.textContent =
+        "Location permission denied or unavailable. Please try again.";
+      retakeBtn.style.display = "block";
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 15000
+    }
+  );
 };
-$("dl").onclick = () => {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(file); a.download = "selfie-hd.jpg"; a.click();
+
+function finishCapture() {
+  status.textContent = "Selfie and location captured.";
+
+  captureBtn.style.display = "none";
+  retakeBtn.style.display = "block";
+
+  shareBtn.disabled = false;
+  enterBtn.disabled = false;
+}
+
+retakeBtn.onclick = () => {
+  selfieBlob = null;
+  locationLink = null;
+
+  preview.style.display = "none";
+  video.style.display = "block";
+
+  retakeBtn.style.display = "none";
+  shareBtn.disabled = true;
+  enterBtn.disabled = true;
+
+  locationInfo.textContent = "Location not captured.";
+
+  cameraBtn.style.display = "block";
+  captureBtn.style.display = "block";
+  captureBtn.disabled = true;
+
+  status.textContent = "";
 };
-</script></body></html>
+
+shareBtn.onclick = async () => {
+
+  if (!selfieBlob || !locationLink) return;
+
+  const message =
+    "Recent selfie & location of a user\n" + locationLink;
+
+  const file = new File(
+    [selfieBlob],
+    "recent-selfie.jpg",
+    { type: "image/jpeg" }
+  );
+
+  try {
+    if (navigator.canShare &&
+        navigator.canShare({ files: [file] })) {
+
+      await navigator.share({
+        title: "Recent selfie & location",
+        text: message,
+        files: [file]
+      });
+
+    } else {
+      const url = URL.createObjectURL(selfieBlob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "recent-selfie.jpg";
+      a.click();
+
+      // Open WhatsApp; attach the downloaded photo manually.
+      window.open(
+        "https://wa.me/?text=" +
+        encodeURIComponent(message),
+        "_blank"
+      );
+    }
+
+    status.textContent =
+      "Share sheet opened. Complete sending in WhatsApp.";
+
+  } catch (error) {
+    status.textContent =
+      "Sharing cancelled or unavailable. You can try again.";
+  }
+};
+
+enterBtn.onclick = () => {
+  window.location.href = "/home";
+};
+</script>
+
+</body>
+</html>
