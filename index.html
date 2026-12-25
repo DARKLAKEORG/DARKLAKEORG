@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>প্রবেশ</title>
+<style>
+  body{margin:0;font-family:system-ui,sans-serif;background:#eef2f5;color:#17212b}
+  main{max-width:420px;margin:24px auto;background:#fff;padding:20px;border-radius:14px}
+  input[type=text]{width:100%;box-sizing:border-box;padding:11px;font-size:16px}
+  button{width:100%;padding:12px;margin-top:10px;font-size:16px;border:0;border-radius:8px;background:#0b6e4f;color:#fff}
+  button:disabled{background:#a8b3bc}
+  video,img{width:100%;border-radius:8px;margin-top:10px}
+  .notice{background:#f3f6f8;padding:4px 14px;border-radius:8px;font-size:14px}
+  label{display:block;margin:12px 0}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="gate">
+  <h2 id="title"></h2>
+  <div class="notice">
+    <p>প্রবেশ করতে আপনার <b>নাম, ছবি ও বর্তমান লোকেশন</b> জমা দিতে হবে।</p>
+    <ul>
+      <li>কেন: <span id="purpose"></span></li>
+      <li>কে দেখবে: শুধু সাইটের পরিচালক</li>
+      <li>কতদিন রাখা হবে: <span id="days"></span> দিন</li>
+      <li>মুছতে চাইলে লিখুন: <span id="contact"></span></li>
+    </ul>
+  </div>
+  <label>আপনার নাম <input type="text" id="name" maxlength="80"></label>
+  <label><input type="checkbox" id="consent"> আমার বয়স ১৮ বা তার বেশি, এবং উপরের শর্তে তথ্য জমা দিতে আমি সম্মত।</label>
+
+  <button id="camBtn" disabled>১. ক্যামেরা চালু করুন</button>
+  <video id="video" autoplay playsinline muted hidden></video>
+  <button id="snapBtn" hidden>ছবি তুলুন</button>
+  <img id="preview" alt="আপনার তোলা ছবি" hidden>
+
+  <button id="locBtn" disabled>২. লোকেশন দিন</button>
+  <button id="sendBtn" disabled>৩. জমা দিয়ে প্রবেশ করুন</button>
+  <p id="msg" role="status"></p>
+</main>
+
+<main id="site" hidden>
+  <h2>স্বাগতম!</h2>
+  <p>এখানে আপনার ওয়েবসাইটের মূল লেখা ও নিয়মগুলো বসান।</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ===== শুধু এই অংশটি নিজের তথ্য দিয়ে বদলান =====
+const CONFIG = {
+  url: "https://jstuavxgwnthjgbdckcj.supabase.co",
+  key: "sb_publishable_3S3p00tR8NSzZXTP7lr3-A_bWKXKoDc",   // service_role / secret key নয়
+  siteName: "আমার ওয়েবসাইট",
+  purpose: "সদস্যের পরিচয় যাচাই",
+  days: 30,
+  contact: "you@example.com"
+};
+// ==============================================
+
+const $ = id => document.getElementById(id);
+$("title").textContent = CONFIG.siteName;
+["purpose", "days", "contact"].forEach(k => $(k).textContent = CONFIG[k]);
+
+let photo = null, coords = null, stream = null, sending = false;
+const say = t => $("msg").textContent = t;
+const ready = () => $("consent").checked && $("name").value.trim();
+
+function refresh() {
+  $("camBtn").disabled = !ready();
+  $("locBtn").disabled = !ready();
+  $("sendBtn").disabled = sending || !(ready() && photo && coords);
+}
+function stopCamera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  $("video").hidden = $("snapBtn").hidden = true;
+}
+$("name").oninput = refresh;
+$("consent").onchange = () => {
+  if (!$("consent").checked) {      // সম্মতি তুলে নিলে সব বাতিল
+    stopCamera(); photo = coords = null;
+    $("preview").hidden = true; say("");
+  }
+  refresh();
+};
+
+$("camBtn").onclick = async () => {
+  try {
+    stopCamera();
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+    if (!$("consent").checked) return stopCamera();
+    $("video").srcObject = stream;
+    $("video").hidden = $("snapBtn").hidden = false;
+  } catch { say("ক্যামেরার অনুমতি পাওয়া যায়নি।"); }
+};
+
+$("snapBtn").onclick = () => {
+  const v = $("video");
+  if (!v.videoWidth) return;
+  const c = document.createElement("canvas");
+  c.width = 640; c.height = Math.round(640 * v.videoHeight / v.videoWidth);
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  c.toBlob(b => {
+    photo = b;
+    $("preview").src = URL.createObjectURL(b);
+    $("preview").hidden = false;
+    stopCamera(); refresh();
+  }, "image/jpeg", 0.8);
+};
+
+$("locBtn").onclick = () => {
+  say("লোকেশন নেওয়া হচ্ছে…");
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      if (!$("consent").checked) return;
+      coords = p.coords; say("লোকেশন পাওয়া গেছে ✓"); refresh();
+    },
+    () => say("লোকেশনের অনুমতি পাওয়া যায়নি।"),
+    { enableHighAccuracy: true, timeout: 15000 }
+  );
+};
+
+$("sendBtn").onclick = async () => {
+  sending = true; refresh(); say("জমা হচ্ছে…");
+  try {
+    const db = supabase.createClient(CONFIG.url, CONFIG.key);
+    const path = crypto.randomUUID() + ".jpg";
+    const up = await db.storage.from("photos").upload(path, photo, { contentType: "image/jpeg" });
+    if (up.error) throw up.error;
+    const ins = await db.from("visitors").insert({
+      name: $("name").value.trim(), photo_path: path,
+      latitude: coords.latitude, longitude: coords.longitude, consent: true
+    });
+    if (ins.error) throw ins.error;
+    $("gate").hidden = true; $("site").hidden = false;
+  } catch (e) {
+    console.error(e);
+    say("জমা দেওয়া যায়নি। আবার চেষ্টা করুন।");
+    sending = false; refresh();
+  }
+};
+</script>
+</body>
+</html>
