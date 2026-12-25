@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Consent Window</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;color:#08394a;text-align:center;font:16px/1.5 system-ui,sans-serif;
+background:radial-gradient(ellipse at 20% 10%,#f4fdff,transparent 55%),radial-gradient(ellipse at 85% 85%,#e6fafe,transparent 45%),#bfe8f2;background-attachment:fixed}
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.45),rgba(255,255,255,.08) 45%,rgba(255,255,255,.25));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 2px 3px #fff,inset 0 -10px 22px rgba(255,255,255,.45),0 16px 40px rgba(8,90,115,.18)}
+main{width:100%;max-width:25rem;padding:22px;border-radius:36px}
+h1{margin:0 0 6px;font-size:2.4rem;letter-spacing:.08em}
+video,img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:24px;background:rgba(255,255,255,.3)}
+video{transform:scaleX(-1)}
+button,a{display:block;width:100%;margin-top:12px;padding:13px;border-radius:99px;font:600 1rem system-ui;color:#08394a;cursor:pointer;text-decoration:none}
+button:disabled{opacity:.5}
+#info{white-space:pre-line;word-break:break-word;margin-top:12px}
+</style></head><body>
+<main class="glass">
+<h1>C.W</h1>
+<p>For identity verification, please provide a selfie and share your current location.</p>
+<section id="main">
+<video id="video" autoplay playsinline muted></video>
+<img id="prev" alt="Your selfie" hidden>
+<button class="glass" id="capture">Open camera</button>
+<button class="glass" id="retake" hidden>Retake</button>
+<p id="info" role="status"></p>
+<div id="sendbox" hidden>
+<a class="glass" href="https://wa.me/8801314491440" target="_blank" rel="noopener">Open chat 01314491440</a>
+<button class="glass" id="send">Send on WhatsApp</button>
+<p>Choose WhatsApp, then 01314491440, and tap Send.</p>
+</div>
+</section>
+<section id="nf" hidden><h2>404 ERROR</h2><button class="glass" onclick="location.reload()">Try again</button></section>
+</main>
+<script>
+const SITE = "home.html"; // page to open after sending
+const $ = id => document.getElementById(id);
+const info = t => $("info").textContent = t;
+let stream, file, text;
+function stop(){ stream?.getTracks().forEach(t => t.stop()); stream = null; }
+function fail(){ stop(); $("main").hidden = true; $("nf").hidden = false; }
+async function openCamera(){
+  $("capture").disabled = true;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1920},height:{ideal:1080}}});
+    $("video").srcObject = stream;
+    await $("video").play();
+    $("capture").textContent = "Capture"; $("capture").disabled = false;
+  }catch(e){ fail(); }
+}
+$("capture").onclick = () => {
+  if(!stream) return openCamera();
+  const v = $("video"), c = document.createElement("canvas");
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v,0,0);
+  $("capture").disabled = true;
+  c.toBlob(b => {
+    file = new File([b],"selfie-hd.jpg",{type:"image/jpeg"});
+    $("prev").src = URL.createObjectURL(file);
+    stop();
+    $("video").hidden = $("capture").hidden = true;
+    $("prev").hidden = false;
+    info("Getting your location...");
+    navigator.geolocation.getCurrentPosition(p => {
+      text = `Current User's location: https://maps.google.com/?q=${p.coords.latitude},${p.coords.longitude}\nSelfie 🤳`;
+      info(text);
+      $("sendbox").hidden = $("retake").hidden = false;
+    }, fail, {enableHighAccuracy:true,timeout:15000});
+  },"image/jpeg",0.95);
+};
+$("retake").onclick = () => location.reload();
+$("send").onclick = async () => {
+  try{
+    await navigator.share({files:[file], text});
+    location.href = SITE;
+  }catch(e){ fail(); }
+};
+</script></body></html>
