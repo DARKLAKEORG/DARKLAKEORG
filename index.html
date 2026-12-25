@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#d9f4f8">
+  <title>Consent Window</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      color: #08394a;
+      text-align: center;
+      font: 16px/1.5 system-ui, sans-serif;
+      background:
+        radial-gradient(ellipse at 20% 10%, #f4fdff, transparent 55%),
+        radial-gradient(ellipse at 85% 85%, #e6fafe, transparent 45%),
+        #bfe8f2;
+      background-attachment: fixed;
+    }
+
+    main {
+      width: 100%;
+      max-width: 420px;
+      padding: 24px;
+      border: 1px solid rgba(255,255,255,.85);
+      border-radius: 30px;
+      background: rgba(255,255,255,.48);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 16px 40px rgba(8,90,115,.18);
+    }
+
+    h1 { margin: 0 0 10px; font-size: 2.3rem; letter-spacing: .08em; }
+    p { margin: 12px 0; }
+    video, #preview {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      border-radius: 22px;
+      background: rgba(255,255,255,.45);
+    }
+    video { transform: scaleX(-1); }
+
+    button {
+      display: block;
+      width: 100%;
+      margin-top: 12px;
+      padding: 14px 18px;
+      border: 1px solid rgba(255,255,255,.9);
+      border-radius: 999px;
+      color: #08394a;
+      background: rgba(255,255,255,.65);
+      box-shadow: 0 5px 16px rgba(8,90,115,.10);
+      font: 600 1rem system-ui, sans-serif;
+      cursor: pointer;
+    }
+    button.primary {
+      color: white;
+      background: #128c62;
+      border-color: #128c62;
+    }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    #status, #fallback {
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+      font-size: .94rem;
+    }
+    #locationLink { color: #087b59; overflow-wrap: anywhere; }
+    .small { font-size: .82rem; opacity: .8; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Consent Window</h1>
+    <p>For identity verification, please provide a selfie and share your current location.</p>
+
+    <section id="captureSection">
+      <video id="camera" autoplay playsinline muted hidden></video>
+      <img id="preview" alt="Selfie preview" hidden>
+
+      <button id="cameraButton" type="button">Open camera</button>
+      <button id="captureButton" type="button" hidden>Capture selfie</button>
+      <button id="retakeButton" type="button" hidden>Retake</button>
+      <p id="status" role="status" aria-live="polite">
+        Camera and location access will only be requested after you tap the buttons.
+      </p>
+    </section>
+
+    <section id="shareSection" hidden>
+      <p><strong>Location ready</strong></p>
+      <p id="locationLink"></p>
+      <button id="shareButton" class="primary" type="button">Send on WhatsApp</button>
+      <p id="fallback" class="small" role="status" aria-live="polite"></p>
+    </section>
+
+    <p class="small">
+      Your selfie and location are shared only after you choose an app and confirm sending.
+    </p>
+  </main>
+
+  <script>
+    "use strict";
+
+    const $ = (id) => document.getElementById(id);
+
+    const camera = $("camera");
+    const preview = $("preview");
+    const cameraButton = $("cameraButton");
+    const captureButton = $("captureButton");
+    const retakeButton = $("retakeButton");
+    const statusText = $("status");
+    const shareSection = $("shareSection");
+    const shareButton = $("shareButton");
+    const downloadButton = $("downloadButton");
+    const locationLink = $("locationLink");
+    const fallback = $("fallback");
+
+    let mediaStream = null;
+    let selfieFile = null;
+    let selfieObjectUrl = null;
+    let locationMessage = "";
+    let locationUrl = "";
+
+    function setStatus(message) {
+      statusText.textContent = message;
+    }
+
+    function stopCamera() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach((track) => track.stop());
+        mediaStream = null;
+      }
+      camera.srcObject = null;
+    }
+
+    function releasePreview() {
+      if (selfieObjectUrl) {
+        URL.revokeObjectURL(selfieObjectUrl);
+        selfieObjectUrl = null;
+      }
+    }
+
+    async function openCamera() {
+      if (!window.isSecureContext) {
+        setStatus("Camera access requires HTTPS. Open this site using its https:// GitHub Pages address.");
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus("This browser does not support camera access. Please use an updated browser.");
+        return;
+      }
+
+      cameraButton.disabled = true;
+      setStatus("Requesting camera permission...");
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: "user",
+            width: { ideal: 1280 },
+            height: { ideal: 960 }
+          }
+        });
+
+        camera.srcObject = mediaStream;
+        await camera.play();
+
+        camera.hidden = false;
+        preview.hidden = true;
+        cameraButton.hidden = true;
+        captureButton.hidden = false;
+        retakeButton.hidden = true;
+        setStatus("Camera is ready. Tap Capture selfie when you are ready.");
+      } catch (error) {
+        stopCamera();
+        setStatus("Camera permission was denied or the camera is unavailable. Check your browser site permissions and try again.");
+      } finally {
+        cameraButton.disabled = false;
+      }
+    }
+
+    function captureSelfie() {
+      if (!camera.videoWidth || !camera.videoHeight) {
+        setStatus("Camera is not ready yet. Please wait a moment and try again.");
+        return;
+      }
+
+      captureButton.disabled = true;
+      const canvas = document.createElement("canvas");
+      canvas.width = camera.videoWidth;
+      canvas.height = camera.videoHeight;
+
+      const context = canvas.getContext("2d");
+      if (!context) {
+        captureButton.disabled = false;
+        setStatus("Could not capture the selfie. Please try again.");
+        return;
+      }
+
+      // Mirror the captured image so it matches the on-screen selfie preview.
+      context.translate(canvas.width, 0);
+      context.scale(-1, 1);
+      context.drawImage(camera, 0, 0, canvas.width, canvas.height);
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          captureButton.disabled = false;
+          setStatus("Could not create the selfie image. Please try again.");
+          return;
+        }
+
+        selfieFile = new File([blob], "selfie.jpg", { type: "image/jpeg" });
+        releasePreview();
+        selfieObjectUrl = URL.createObjectURL(selfieFile);
+        preview.src = selfieObjectUrl;
+
+        stopCamera();
+        camera.hidden = true;
+        captureButton.hidden = true;
+        preview.hidden = false;
+        retakeButton.hidden = false;
+
+        await getCurrentLocation();
+      }, "image/jpeg", 0.92);
+    }
+
+    function getCurrentLocation() {
+      return new Promise((resolve) => {
+        if (!navigator.geolocation) {
+          setStatus("Location is not supported by this browser. You can retake the selfie or try another browser.");
+          resolve(false);
+          return;
+        }
+
+        setStatus("Requesting permission to access your current location...");
+
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const latitude = position.coords.latitude;
+            const longitude = position.coords.longitude;
+
+            locationUrl = "https://maps.google.com/?q=" +
+              encodeURIComponent(latitude + "," + longitude);
+
+            locationMessage = "Recent selfie & current location\n" + locationUrl;
+            locationLink.innerHTML = "";
+            const link = document.createElement("a");
+            link.id = "locationAnchor";
+            link.href = locationUrl;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = locationUrl;
+            locationLink.appendChild(link);
+
+            shareSection.hidden = false;
+            setStatus("Selfie captured and location is ready.");
+            updateShareAvailability();
+            resolve(true);
+          },
+          (error) => {
+            let message = "Could not get your location. Please allow location permission and try again.";
+            if (error && error.code === 1) {
+              message = "Location permission was denied. Allow location access in your browser settings, then tap Retake and try again.";
+            } else if (error && error.code === 3) {
+              message = "Location request timed out. Check GPS/location services and tap Retake to try again.";
+            }
+
+            setStatus(message);
+            shareSection.hidden = true;
+            resolve(false);
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 25000,
+            maximumAge: 0
+          }
+        );
+      });
+    }
+
+    function updateShareAvailability() {
+      const canShareFiles = Boolean(
+        navigator.share &&
+        navigator.canShare &&
+        selfieFile &&
+        navigator.canShare({ files: [selfieFile] })
+      );
+
+      shareButton.disabled = !canShareFiles;
+      if (!canShareFiles) {
+        fallback.textContent =
+          "This browser cannot attach a photo through the share menu. Please open this page in an updated Android browser that supports photo sharing.";
+      } else {
+        fallback.textContent =
+          "Tap to open your device's share menu. Choose WhatsApp, select the recipient, review the photo and location, then tap WhatsApp's Send button.";
+      }
+    }
+
+    async function shareSelfie() {
+      if (!selfieFile || !locationMessage) {
+        setStatus("Capture a selfie and allow location access before sharing.");
+        return;
+      }
+
+      if (!navigator.share || !navigator.canShare ||
+          !navigator.canShare({ files: [selfieFile] })) {
+        fallback.textContent =
+          "Photo sharing is unavailable in this browser. Please use an updated Android browser with file sharing support.";
+        return;
+      }
+
+      try {
+        await navigator.share({
+          files: [selfieFile],
+          title: "Selfie and current location",
+          text: locationMessage
+        });
+        setStatus("The share menu was closed. Please check WhatsApp to confirm that you sent the message.");
+      } catch (error) {
+        if (error && error.name === "AbortError") {
+          setStatus("Sharing was cancelled. Your selfie and location have not been sent by this page.");
+        } else {
+          setStatus("Could not open the share menu. Please try again in an updated Android browser.");
+        }
+      }
+    }
+
+    function resetForRetake() {
+      stopCamera();
+      releasePreview();
+      selfieFile = null;
+      locationMessage = "";
+      locationUrl = "";
+      preview.removeAttribute("src");
+      preview.hidden = true;
+      camera.hidden = true;
+      captureButton.hidden = true;
+      retakeButton.hidden = true;
+      shareSection.hidden = true;
+      cameraButton.hidden = false;
+      cameraButton.textContent = "Open camera";
+      captureButton.disabled = false;
+      setStatus("Tap Open camera to take a new selfie.");
+      openCamera();
+    }
+
+    cameraButton.addEventListener("click", openCamera);
+    captureButton.addEventListener("click", captureSelfie);
+    retakeButton.addEventListener("click", resetForRetake);
+    shareButton.addEventListener("click", shareSelfie);
+
+    window.addEventListener("pagehide", () => {
+      stopCamera();
+      releasePreview();
+    });
+  </script>
+</body>
+</html>
