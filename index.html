@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>DARKLAKE — Verify yourself</title>
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light">
@@ -237,6 +237,14 @@ html.dl-redirecting::after{
 .face-guide .eye{animation:dlNatural 4.5s linear infinite}
 @keyframes dlNatural{0%,92%,97%,100%{transform:scaleY(1)}94%,95%{transform:scaleY(.08)}}
 @media(prefers-reduced-motion:reduce){.face-guide .eye{animation:dlNatural 4.5s linear infinite}}
+
+/* Window stays centred in the visible area (below browser bar, above keyboard) */
+.ov{top:var(--vvt,0px);bottom:auto;height:100vh;height:var(--vvh,100dvh);box-sizing:border-box;padding:12px 14px;grid-template-rows:100%;grid-template-columns:100%;place-items:center}
+.ov .win{box-sizing:border-box;max-height:calc(var(--vvh,100dvh) - 24px);overscroll-behavior:contain}
+.ov.show .win{transform:none}
+.ov.compact .win{padding-top:14px;padding-bottom:14px}
+.ov.compact .win h1{margin-bottom:8px}
+.ov.compact .win label{margin-top:0}
 </style>
 </head>
 <body>
@@ -316,7 +324,15 @@ function reset(){locked=false;
   ttl.textContent='Verify yourself';go.disabled=false;go.textContent='Verify';
   busy=false;locked=false;
 }
-function openWin(){reset();ov.classList.add('show');ov.setAttribute('aria-hidden','false');setTimeout(function(){idn.focus()},350)}
+function fitWindow(){
+  var v=window.visualViewport,h=v?v.height:window.innerHeight;
+  ov.style.setProperty('--vvh',h+'px');
+  ov.style.setProperty('--vvt',(v?v.offsetTop:0)+'px');
+  ov.classList.toggle('compact',h<520);
+}
+if(window.visualViewport){visualViewport.addEventListener('resize',fitWindow);visualViewport.addEventListener('scroll',fitWindow);}
+window.addEventListener('resize',fitWindow);
+function openWin(){fitWindow();reset();ov.classList.add('show');ov.setAttribute('aria-hidden','false');setTimeout(function(){idn.focus()},350)}
 function closeWin(){ov.classList.remove('show');ov.setAttribute('aria-hidden','true');err.textContent='';idn.value=pw.value='';reset();opener.focus()}
 opener.addEventListener('click',openWin);
 $('x').addEventListener('click',closeWin);
@@ -405,7 +421,14 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
         var caps=await ic.getPhotoCapabilities();
         if(caps.imageWidth&&caps.imageHeight)opts={imageWidth:caps.imageWidth.max,imageHeight:caps.imageHeight.max};
         var photo=await Promise.race([ic.takePhoto(opts),new Promise(function(_,no){setTimeout(function(){no(new Error('timeout'))},6000)})]);
-        if(photo&&photo.type==='image/jpeg')return photo;
+        /* Some phones return the sensor photo turned sideways. Accept it only if it
+           matches the live preview's orientation; otherwise use the upright video frame. */
+        if(photo&&photo.type==='image/jpeg'){
+          var bmp=await createImageBitmap(photo,{imageOrientation:'from-image'});
+          var upright=(bmp.height>=bmp.width)===(camera.videoHeight>=camera.videoWidth);
+          bmp.close();
+          if(upright)return photo;
+        }
       }catch(e){}
     }
     try{
