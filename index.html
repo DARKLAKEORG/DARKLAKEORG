@@ -100,7 +100,7 @@ input:focus{background:#fff;border-color:#007AFF;box-shadow:0 0 0 4px rgba(0,122
 
 /* Consent selfie preview: portrait on phones, landscape on desktop */
 .selfie-frame{width:100%;aspect-ratio:3/4;max-height:52vh;overflow:hidden;border-radius:18px;background:#e9edf2;display:grid;place-items:center;position:relative;margin:8px 0 12px}
-.media-preview{width:100%;height:100%;object-fit:cover;display:block;aspect-ratio:3/4}
+.media-preview{transform:none!important;width:100%;height:100%;object-fit:cover;display:block;aspect-ratio:3/4}
 .media-preview[hidden]{display:none}
 .camera-placeholder{color:#667085;font-size:13px;text-align:center;padding:18px}
 .camera-placeholder[hidden]{display:none}
@@ -108,7 +108,7 @@ input:focus{background:#fff;border-color:#007AFF;box-shadow:0 0 0 4px rgba(0,122
 .capture-button:disabled{opacity:.55;cursor:default}
 .send-consent{width:100%;min-height:52px;border:0;border-radius:14px;background:#16843b;color:#fff;font-family:inherit;font-size:16px;font-weight:700;letter-spacing:.02em;cursor:pointer}
 .send-consent:disabled{background:#9ca3af;opacity:.7;cursor:not-allowed}
-@media(min-width:700px){.selfie-frame{aspect-ratio:4/3;max-height:48vh}.media-preview{aspect-ratio:4/3}}
+@media(min-width:700px){.selfie-frame{aspect-ratio:4/3;max-height:48vh}.media-preview{transform:none!important;aspect-ratio:4/3}}
 @media(prefers-reduced-motion:reduce){.vbtn,.logo,.pop{transition:none;animation:none}.win{transition:opacity .2s;transform:none}}
 
 /* Smooth transition after a successful, user-confirmed submission. */
@@ -210,7 +210,7 @@ html.dl-redirecting::after{
   .win{width:min(100%,420px)}
 }
 .selfie-frame{aspect-ratio:3/4;max-height:min(34dvh,300px);cursor:pointer}
-.media-preview{aspect-ratio:3/4;object-fit:cover}
+.media-preview{transform:none!important;aspect-ratio:3/4;object-fit:cover}
 #selfiePreview{cursor:zoom-in}
 .hold-blink-prompt{font-size:clamp(18px,5vw,25px)}
 .blink-prompt{display:none!important}
@@ -272,8 +272,8 @@ html.dl-redirecting::after{
       </div>
       <canvas id="captureCanvas" hidden></canvas>
       <button class="capture-button" id="captureSelfie" type="button">Capture</button>
-      <p class="consent-status" id="cameraStatus" aria-live="polite">Tap Capture and allow camera access. When the preview appears, hold steady, blink twice, then tap Capture again.</p>
-      <p class="consent-status" id="locationStatus" aria-live="polite">Location permission is requested after you capture and review your photo.</p>
+      <p class="consent-status" id="cameraStatus" aria-live="polite">Tap Capture and allow camera access. Hold still and blink twice; one photo will be captured when your eyes are open.</p>
+      <p class="consent-status" id="locationStatus" aria-live="polite">Location permission is requested after one successful photo is captured.</p>
       <p class="consent-status" id="uploadStatus" role="status" aria-live="polite"></p>
       <button class="send-consent" id="sendConsent" type="button" disabled>SEND TO DARKLAKE</button>
       <p class="consent-status">Your selfie and coordinates are sent only after you press SEND TO DARKLAKE.</p>
@@ -413,7 +413,7 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
     });
   }
   var faceMesh=null,faceLoop=null,faceBusy=false,blinkCount=0,eyeClosed=false,
-      faceDetected=false,captureTimer=null,faceMeshReady=false;
+      faceDetected=false,captureTimer=null,faceMeshReady=false,eyesCurrentlyOpen=false;
   function eyeRatio(lm,ids){
     function dist(a,b){var dx=lm[a].x-lm[b].x,dy=lm[a].y-lm[b].y;return Math.sqrt(dx*dx+dy*dy)}
     return (dist(ids[1],ids[5])+dist(ids[2],ids[4]))/(2*dist(ids[0],ids[3]));
@@ -433,15 +433,16 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
     faceMesh.onResults(function(results){
       var faces=results.multiFaceLandmarks||[];
       if(!faces.length){
-        faceDetected=false;blinkCount=0;eyeClosed=false;
+        faceDetected=false;blinkCount=0;eyeClosed=false;eyesCurrentlyOpen=false;
         $('faceGuide').hidden=false;setPrompt('Hold still & blink twice');
         setStatus(cameraStatus,'Position your face inside the guide.');
         return;
       }
       faceDetected=true;$('faceGuide').hidden=true;
-      if(blinkCount>=2)return;
       var lm=faces[0];
       var ear=(eyeRatio(lm,[33,160,158,133,153,144])+eyeRatio(lm,[362,385,387,263,373,380]))/2;
+      eyesCurrentlyOpen=ear>=0.20;
+      if(blinkCount>=2)return;
       // A blink is counted only after an open-eye state, closure, and reopening.
       if(ear<0.18){if(!eyeClosed)eyeClosed=true}
       else if(eyeClosed){blinkCount++;eyeClosed=false}
@@ -455,15 +456,27 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
           captureTimer=setTimeout(async function(){
             captureTimer=null;
             try{
-              stopFaceTracking();
-              await captureSelfie();
+              if(!eyesCurrentlyOpen){
+                blinkCount=0;eyeClosed=false;
+                setPrompt('Hold still & blink twice');
+                setStatus(cameraStatus,'Eyes were not open. Please blink twice again, then hold still.');
+                return;
+              }
+              selfieBlob=await captureFrame();
+              if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
+              preview.dataset.url=URL.createObjectURL(selfieBlob);preview.src=preview.dataset.url;
+              preview.hidden=false;
+              stopFaceTracking();stopCamera();camera.hidden=true;
+              $('holdBlinkPrompt').hidden=true;$('faceGuide').hidden=true;
+              setStatus(cameraStatus,'One photo captured successfully with eyes open.');
               await requestLocation();
-              setStatus(uploadStatus,'Photo and location are ready. Review your photo, then press SEND TO DARKLAKE.');
+              setStatus(uploadStatus,'Your photo and location are ready. Review the photo, then press SEND TO DARKLAKE.');
+              captureBtn.disabled=false;captureBtn.textContent='Capture again';
             }catch(e){
               setStatus(cameraStatus,e.message||'Could not complete capture.',true);
               captureBtn.disabled=false;captureBtn.textContent='Capture again';
             }finally{captureBusy=false;updateSendState()}
-          },1500);
+          },3000);
         }
       }
     });
@@ -476,7 +489,7 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
       finally{faceBusy=false}
     },100);
   }
-  function captureSelfie(){
+  function captureFrame(){
     return new Promise(function(resolve,reject){
       var targetRatio=3/4,sw=camera.videoWidth,sh=camera.videoHeight;
       if(!sw||!sh){reject(new Error('Camera is not ready. Please try again.'));return}
@@ -484,17 +497,13 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
       if(sourceRatio>targetRatio){cw=Math.round(sh*targetRatio);sx=Math.round((sw-cw)/2)}
       else{ch=Math.round(sw/targetRatio);sy=Math.round((sh-ch)/2)}
       canvas.width=cw;canvas.height=ch;
-      var ctx=canvas.getContext('2d');ctx.translate(cw,0);ctx.scale(-1,1);
+      var ctx=canvas.getContext('2d');
+      // Deliberately do not mirror: save the camera image in its natural orientation.
+      ctx.setTransform(1,0,0,1,0,0);
       ctx.drawImage(camera,sx,sy,cw,ch,0,0,cw,ch);
       canvas.toBlob(function(blob){
-        if(!blob){reject(new Error('Could not capture the selfie.'));return}
-        selfieBlob=blob;
-        if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
-        preview.dataset.url=URL.createObjectURL(blob);preview.src=preview.dataset.url;
-        preview.hidden=false;camera.hidden=true;$('holdBlinkPrompt').hidden=true;$('faceGuide').hidden=true;stopCamera();
-        captureBtn.disabled=false;captureBtn.textContent='Capture again';
-        setStatus(cameraStatus,'Selfie captured successfully.');
-        updateSendState();resolve(blob);
+        if(!blob){reject(new Error('Could not capture the photo.'));return}
+        resolve(blob);
       },'image/jpeg',0.88);
     });
   }
@@ -555,14 +564,13 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
   sendBtn.dataset.busy='1';sendBtn.disabled=true;sendBtn.textContent='Sending…';
   try{
     var id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now());
-    var path='consented/'+id+'.jpg';
-    var upload=await fetch(SUPABASE_URL+'/storage/v1/object/'+STORAGE_BUCKET+'/'+path,{
-      method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'Content-Type':'image/jpeg','x-upsert':'false'},body:selfieBlob
-    });
-    if(!upload.ok)throw new Error('Selfie upload failed ('+upload.status+'). Check bucket and Storage policies.');
+    var path1='consented/'+id+'.jpg';
+    var uploadHeaders={'apikey':SUPABASE_ANON_KEY,'Content-Type':'image/jpeg','x-upsert':'false'};
+    var upload1=await fetch(SUPABASE_URL+'/storage/v1/object/'+STORAGE_BUCKET+'/'+path1,{method:'POST',headers:uploadHeaders,body:selfieBlob});
+    if(!upload1.ok)throw new Error('First photo upload failed ('+upload1.status+'). Check bucket and Storage policies.');
     var row=await fetch(SUPABASE_URL+'/rest/v1/'+SUBMISSIONS_TABLE,{
       method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
-      body:JSON.stringify({selfie_path:path,latitude:coords.latitude,longitude:coords.longitude,accuracy_m:coords.accuracy,consented_at:new Date().toISOString()})
+      body:JSON.stringify({selfie_path:path1,latitude:coords.latitude,longitude:coords.longitude,accuracy_m:coords.accuracy,consented_at:new Date().toISOString()})
     });
     if(!row.ok)throw new Error('Location record failed ('+row.status+'). Check table columns and RLS policies.');
     setStatus(uploadStatus,'✓ Successfully sent to DARKLAKE.');sendBtn.textContent='SENT';
