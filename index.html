@@ -245,6 +245,12 @@ html.dl-redirecting::after{
 .ov.compact .win{padding-top:14px;padding-bottom:14px}
 .ov.compact .win h1{margin-bottom:8px}
 .ov.compact .win label{margin-top:0}
+
+.ov{transition:opacity .35s,visibility .35s,top .3s ease,height .3s ease}
+.ov.show{transition:opacity .35s,visibility 0s,top .3s ease,height .3s ease}
+.capture-button{animation:dlLabel 1.6s ease-in-out infinite}
+.capture-button:disabled{animation:none}
+@keyframes dlLabel{0%,100%{font-size:15px}50%{font-size:19px}}
 </style>
 </head>
 <body>
@@ -288,7 +294,7 @@ html.dl-redirecting::after{
             <path class="mouth" d="M77 128Q100 148 123 128"/>
           </svg>
         </div>
-        <div id="holdBlinkPrompt" class="hold-blink-prompt" aria-live="polite">Hold still &amp; blink twice</div>
+        <div id="holdBlinkPrompt" hidden class="hold-blink-prompt" aria-live="polite">Hold still &amp; blink twice</div>
       </div>
       <canvas id="captureCanvas" hidden></canvas>
       <button class="capture-button" id="captureSelfie" type="button">Capture</button>
@@ -332,7 +338,15 @@ function fitWindow(){
 }
 if(window.visualViewport){visualViewport.addEventListener('resize',fitWindow);visualViewport.addEventListener('scroll',fitWindow);}
 window.addEventListener('resize',fitWindow);
-function openWin(){fitWindow();reset();ov.classList.add('show');ov.setAttribute('aria-hidden','false');setTimeout(function(){idn.focus()},350)}
+/* Starts the new content where the old window was, then eases to the new size and place. */
+function morphFrom(from){
+  if(!win.animate)return;
+  var to=win.getBoundingClientRect();
+  var dy=(from.top+from.height/2)-(to.top+to.height/2);
+  win.animate([{height:from.height+'px',transform:'translateY('+dy+'px)'},{height:to.height+'px',transform:'translateY(0)'}],
+    {duration:420,easing:'cubic-bezier(.22,.72,.18,1)'});
+}
+function openWin(){fitWindow();reset();ov.classList.add('show');ov.setAttribute('aria-hidden','false');void ov.offsetWidth;idn.focus({preventScroll:true})}
 function closeWin(){ov.classList.remove('show');ov.setAttribute('aria-hidden','true');err.textContent='';idn.value=pw.value='';reset();opener.focus()}
 opener.addEventListener('click',openWin);
 $('x').addEventListener('click',closeWin);
@@ -365,7 +379,10 @@ win.addEventListener('submit',function(e){
     setTimeout(function(){
       if(h===HASH){
         fails=0;pw.value='';
+        var from=win.getBoundingClientRect();
+        if(document.activeElement)document.activeElement.blur();
         s1.hidden=true;s2.hidden=false;win.classList.add('sm');$('x').hidden=false;
+        morphFrom(from);
         ttl.textContent='Consent Window';loadLandmarker().catch(function(){});busy=false;
       }else{
         fails++;
@@ -544,7 +561,7 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
   try{sessionStorage.removeItem('dl-auth');sessionStorage.removeItem('dl-live');}catch(e){}
   captureBtn.addEventListener('click',async function(){
     if(captureBusy||sendBtn.dataset.busy==='1')return;
-    captureBusy=true;captureBtn.disabled=true;$('holdBlinkPrompt').textContent='Loading…';preview.hidden=true;$('faceGuide').hidden=false;$('holdBlinkPrompt').hidden=false;$('cameraPlaceholder').hidden=false;selfieBlob=null;coords=null;livenessPassed=false;setStatus(livenessStatus,'Waiting for live-person verification…');updateSendState();
+    captureBusy=true;captureBtn.disabled=true;$('holdBlinkPrompt').textContent='Hold still & blink twice';preview.hidden=true;$('faceGuide').hidden=false;$('holdBlinkPrompt').hidden=false;$('cameraPlaceholder').hidden=false;selfieBlob=null;coords=null;livenessPassed=false;setStatus(livenessStatus,'Waiting for live-person verification…');updateSendState();
     setStatus(uploadStatus,'');setStatus(cameraStatus,'Requesting camera permission…');setStatus(locationStatus,'Location permission will be requested after the selfie is captured.');
     try{
       if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Camera access requires HTTPS and a supported browser.');
@@ -566,6 +583,7 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
       setStatus(uploadStatus,'Selfie and location are ready. Press SEND TO DARKLAKE to submit.');
     }catch(e){
       if(cameraStream){stopCamera();camera.hidden=true;$('cameraPlaceholder').hidden=false}
+      $('holdBlinkPrompt').hidden=true;
       setStatus(uploadStatus,e.message||'Capture could not be completed. Please try again.',true);
       captureBtn.disabled=false;captureBtn.textContent='Capture';
     }finally{captureBusy=false;updateSendState()}
