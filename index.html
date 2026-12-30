@@ -223,6 +223,14 @@ html.dl-redirecting::after{
 .selfie-frame .hold-blink-prompt{position:absolute;inset:auto 10px 10px 10px;z-index:3;margin:0;padding:8px 12px;border-radius:99px;background:rgba(16,24,40,.72);color:#fff;text-shadow:none;font-size:clamp(13px,3.7vw,15px);pointer-events:none}
 .selfie-frame .hold-blink-prompt[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.face-guide .head,.face-guide .ripple,.face-guide .eye{animation:none}.face-guide .ripple{opacity:0}}
+
+/* Face ID style guide + waves; prompt at the bottom without a box */
+.face-guide .head,.face-guide .mouth,.face-guide .nose,.face-guide .eye{fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.face-guide .eye{stroke-width:7;transform-box:view-box;transform-origin:100px 86px;animation:dlTwice 2.6s ease-in-out infinite}
+@keyframes dlTwice{0%,56%,66%,76%,100%{transform:scaleY(1)}61%,71%{transform:scaleY(.08)}}
+.selfie-frame .hold-blink-prompt{inset:auto 0 6px 0;padding:0 8px;background:none;border-radius:0;color:#202124;text-shadow:none}
+.selfie-frame #camera:not([hidden]) ~ .hold-blink-prompt{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+@media(prefers-reduced-motion:reduce){.face-guide .eye{animation:dlTwice 2.6s ease-in-out infinite}}
 </style>
 </head>
 <body>
@@ -259,20 +267,21 @@ html.dl-redirecting::after{
         <div id="cameraPlaceholder" class="camera-placeholder">Camera preview will appear here</div>
         <div class="face-guide" id="faceGuide" aria-hidden="true">
           <svg viewBox="0 0 200 200">
-            <ellipse class="ripple" cx="100" cy="100" rx="62" ry="66"/>
-            <ellipse class="ripple r2" cx="100" cy="100" rx="62" ry="66"/>
-            <path class="head" d="M100 40C136 40 156 65 154 100C152 138 126 164 100 164S48 138 46 100C44 65 64 40 100 40Z"/>
-            <circle class="eye" cx="78" cy="95" r="8"/>
-            <circle class="eye" cx="122" cy="95" r="8"/>
-            <path class="mouth" d="M87 130Q100 137 113 130"/>
+            <circle class="ripple" cx="100" cy="100" r="66"/>
+            <circle class="ripple r2" cx="100" cy="100" r="66"/>
+            <circle class="head" cx="100" cy="100" r="62"/>
+            <path class="eye" d="M76 80V92"/>
+            <path class="eye" d="M124 80V92"/>
+            <path class="nose" d="M103 80V108Q103 115 95 115"/>
+            <path class="mouth" d="M77 128Q100 148 123 128"/>
           </svg>
         </div>
         <div id="holdBlinkPrompt" class="hold-blink-prompt" aria-live="polite">Hold still &amp; blink twice</div>
       </div>
       <canvas id="captureCanvas" hidden></canvas>
       <button class="capture-button" id="captureSelfie" type="button">Capture</button>
-      <p class="consent-status" id="livenessStatus" aria-live="polite">A live-person check is required before capture. Still photos and printed images should fail this check.</p>
-      <p class="consent-status" id="cameraStatus" aria-live="polite">Tap Capture and allow camera access. When the live preview appears, hold steady and blink twice. Your selfie will then be captured automatically.</p>
+      <p class="consent-status" id="livenessStatus" hidden aria-live="polite">A live-person check is required before capture. Still photos and printed images should fail this check.</p>
+      <p class="consent-status" id="cameraStatus" hidden aria-live="polite">Tap Capture and allow camera access. When the live preview appears, hold steady and blink twice. Your selfie will then be captured automatically.</p>
       <p class="consent-status" id="locationStatus" aria-live="polite">Location permission is requested immediately after your selfie is captured.</p>
       <p class="consent-status" id="uploadStatus" role="status" aria-live="polite"></p>
       <button class="send-consent" id="sendConsent" type="button" disabled>SEND TO DARKLAKE</button>
@@ -383,29 +392,47 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
       },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
     });
   }
-  function captureSelfie(){
+  /* Full camera resolution, never cropped or downscaled. */
+  async function takeFullPhoto(){
+    var track=cameraStream&&cameraStream.getVideoTracks()[0];
+    if(track&&window.ImageCapture){
+      try{
+        var ic=new ImageCapture(track),opts={};
+        var caps=await ic.getPhotoCapabilities();
+        if(caps.imageWidth&&caps.imageHeight)opts={imageWidth:caps.imageWidth.max,imageHeight:caps.imageHeight.max};
+        var photo=await Promise.race([ic.takePhoto(opts),new Promise(function(_,no){setTimeout(function(){no(new Error('timeout'))},6000)})]);
+        if(photo&&photo.type==='image/jpeg')return photo;
+      }catch(e){}
+    }
+    if(!camera.videoWidth)throw new Error('Camera is not ready. Please tap Capture again.');
+    canvas.width=camera.videoWidth;canvas.height=camera.videoHeight;
+    canvas.getContext('2d').drawImage(camera,0,0);
+    return toJpeg(0.95);
+  }
+  function toJpeg(q){
     return new Promise(function(resolve,reject){
-      var portrait=window.matchMedia('(max-width: 699px)').matches;
-      var targetRatio=portrait?3/4:4/3;
-      var sw=camera.videoWidth,sh=camera.videoHeight;
-      if(!sw||!sh){reject(new Error('Camera is not ready. Please tap Capture again.'));return}
-      var sourceRatio=sw/sh,sx=0,sy=0,cw=sw,ch=sh;
-      if(sourceRatio>targetRatio){cw=Math.round(sh*targetRatio);sx=Math.round((sw-cw)/2)}
-      else{ch=Math.round(sw/targetRatio);sy=Math.round((sh-ch)/2)}
-      canvas.width=cw;canvas.height=ch;
-      var ctx=canvas.getContext('2d');
-      ctx.drawImage(camera,sx,sy,cw,ch,0,0,cw,ch);
-      canvas.toBlob(function(blob){
-        if(!blob){reject(new Error('Could not capture the selfie.'));return}
-        selfieBlob=blob;
-        if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
-        preview.dataset.url=URL.createObjectURL(blob);preview.src=preview.dataset.url;
-        preview.hidden=false;camera.hidden=true;$('holdBlinkPrompt').hidden=true;$('faceGuide').hidden=true;stopCamera();
-        captureBtn.disabled=false;captureBtn.textContent='Capture again';
-        setStatus(cameraStatus,'Selfie captured successfully.');
-        updateSendState();resolve(blob);
-      },'image/jpeg',0.88);
+      canvas.toBlob(function(b){b?resolve(b):reject(new Error('Could not capture the selfie.'))},'image/jpeg',q);
     });
+  }
+  /* Only very large files are re-compressed, at the same pixel size. */
+  async function compressPhoto(blob){
+    if(blob.size<=4*1024*1024)return blob;
+    try{
+      var bmp=await createImageBitmap(blob,{imageOrientation:'from-image'});
+      canvas.width=bmp.width;canvas.height=bmp.height;
+      canvas.getContext('2d').drawImage(bmp,0,0);bmp.close();
+      var out=await toJpeg(0.92);
+      return out.size<blob.size?out:blob;
+    }catch(e){return blob}
+  }
+  async function captureSelfie(){
+    var blob=await compressPhoto(await takeFullPhoto());
+    selfieBlob=blob;
+    if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
+    preview.dataset.url=URL.createObjectURL(blob);preview.src=preview.dataset.url;
+    preview.hidden=false;camera.hidden=true;$('holdBlinkPrompt').hidden=true;$('faceGuide').hidden=true;stopCamera();
+    captureBtn.disabled=false;captureBtn.textContent='Capture again';
+    updateSendState();
   }
   /* Live-person challenge: detect two separate eye-blink cycles from the live camera.
      This is a client-side liveness signal, not a guarantee against advanced replay/deepfake attacks. */
@@ -441,6 +468,7 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
         }
         return result;
       }
+      $('holdBlinkPrompt').textContent='Hold still & blink twice';
       var blinks=0,eyesClosed=false,lastBlinkAt=0,start=performance.now();
       setStatus(livenessStatus,'Hold steady and blink twice naturally while looking at the camera.');
       while(performance.now()-start<18000&&blinks<2){
@@ -453,6 +481,7 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
             if(now-lastBlinkAt>450){
               blinks++;
               lastBlinkAt=now;
+              if(blinks===1)$('holdBlinkPrompt').textContent='Blink once more';
               setStatus(livenessStatus,blinks===1?'First blink detected. Blink one more time.':'Two blinks detected. Preparing your selfie…');
             }
             eyesClosed=false;
@@ -470,11 +499,11 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
   try{sessionStorage.removeItem('dl-auth');sessionStorage.removeItem('dl-live');}catch(e){}
   captureBtn.addEventListener('click',async function(){
     if(captureBusy||sendBtn.dataset.busy==='1')return;
-    captureBusy=true;captureBtn.disabled=true;preview.hidden=true;$('faceGuide').hidden=false;$('holdBlinkPrompt').hidden=false;$('cameraPlaceholder').hidden=false;selfieBlob=null;coords=null;livenessPassed=false;setStatus(livenessStatus,'Waiting for live-person verification…');updateSendState();
+    captureBusy=true;captureBtn.disabled=true;$('holdBlinkPrompt').textContent='Loading…';preview.hidden=true;$('faceGuide').hidden=false;$('holdBlinkPrompt').hidden=false;$('cameraPlaceholder').hidden=false;selfieBlob=null;coords=null;livenessPassed=false;setStatus(livenessStatus,'Waiting for live-person verification…');updateSendState();
     setStatus(uploadStatus,'');setStatus(cameraStatus,'Requesting camera permission…');setStatus(locationStatus,'Location permission will be requested after the selfie is captured.');
     try{
       if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Camera access requires HTTPS and a supported browser.');
-      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:false});
+      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:4096},height:{ideal:3072}},audio:false});
       camera.srcObject=cameraStream;camera.hidden=false;$('cameraPlaceholder').hidden=true;$('holdBlinkPrompt').hidden=false;
       await new Promise(function(resolve,reject){
         if(camera.readyState>=2&&camera.videoWidth){resolve();return}
