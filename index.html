@@ -231,6 +231,12 @@ html.dl-redirecting::after{
 .selfie-frame .hold-blink-prompt{inset:auto 0 6px 0;padding:0 8px;background:none;border-radius:0;color:#202124;text-shadow:none}
 .selfie-frame #camera:not([hidden]) ~ .hold-blink-prompt{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.9)}
 @media(prefers-reduced-motion:reduce){.face-guide .eye{animation:dlTwice 2.6s ease-in-out infinite}}
+
+/* Still logo: no waves or resizing, one natural blink every few seconds */
+.face-guide .head{animation:none;opacity:1;transform:none}
+.face-guide .eye{animation:dlNatural 4.5s linear infinite}
+@keyframes dlNatural{0%,92%,97%,100%{transform:scaleY(1)}94%,95%{transform:scaleY(.08)}}
+@media(prefers-reduced-motion:reduce){.face-guide .eye{animation:dlNatural 4.5s linear infinite}}
 </style>
 </head>
 <body>
@@ -267,8 +273,6 @@ html.dl-redirecting::after{
         <div id="cameraPlaceholder" class="camera-placeholder">Camera preview will appear here</div>
         <div class="face-guide" id="faceGuide" aria-hidden="true">
           <svg viewBox="0 0 200 200">
-            <circle class="ripple" cx="100" cy="100" r="66"/>
-            <circle class="ripple r2" cx="100" cy="100" r="66"/>
             <circle class="head" cx="100" cy="100" r="62"/>
             <path class="eye" d="M76 80V92"/>
             <path class="eye" d="M124 80V92"/>
@@ -346,7 +350,7 @@ win.addEventListener('submit',function(e){
       if(h===HASH){
         fails=0;pw.value='';
         s1.hidden=true;s2.hidden=false;win.classList.add('sm');$('x').hidden=false;
-        ttl.textContent='Consent Window';busy=false;
+        ttl.textContent='Consent Window';loadLandmarker().catch(function(){});busy=false;
       }else{
         fails++;
         if(fails>=5){lockUntil=Date.now()+30000;fails=0;fail('Too many attempts. Try again in 30 s.')}
@@ -404,6 +408,10 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
         if(photo&&photo.type==='image/jpeg')return photo;
       }catch(e){}
     }
+    try{
+      await track.applyConstraints({width:{ideal:4096},height:{ideal:3072}});
+      await new Promise(function(r){setTimeout(r,700)});
+    }catch(e){}
     if(!camera.videoWidth)throw new Error('Camera is not ready. Please tap Capture again.');
     canvas.width=camera.videoWidth;canvas.height=camera.videoHeight;
     canvas.getContext('2d').drawImage(camera,0,0);
@@ -436,20 +444,35 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
   }
   /* Live-person challenge: detect two separate eye-blink cycles from the live camera.
      This is a client-side liveness signal, not a guarantee against advanced replay/deepfake attacks. */
+  var landmarkerPromise=null;
+  function loadLandmarker(){
+    if(landmarkerPromise)return landmarkerPromise;
+    landmarkerPromise=(async function(){
+      var vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+      var fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+      function make(delegate){
+        return vision.FaceLandmarker.createFromOptions(fileset,{
+          baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:delegate},
+          runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true
+        });
+      }
+      try{return await make('GPU')}catch(e){return await make('CPU')}
+    })();
+    landmarkerPromise.catch(function(){landmarkerPromise=null});
+    return landmarkerPromise;
+  }
   async function runLivenessCheck(){
     setStatus(livenessStatus,'Loading live-person verification…');
-    var vision;
-    try{
-      vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
-    }catch(e){throw new Error('Live-person verification could not load. Check your internet connection and try again.');}
-    var landmarker=null;
-    try{
-      var fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-      landmarker=await vision.FaceLandmarker.createFromOptions(fileset,{
-        baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},
-        runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true
-      });
-      function nextFrame(){return new Promise(function(resolve){requestAnimationFrame(resolve)});}
+    var landmarker;
+    try{landmarker=await loadLandmarker();}
+    catch(e){throw new Error('Live-person verification could not load. Check your internet connection and try again.');}
+    {
+      /* one check per new camera frame */
+      function nextFrame(){return new Promise(function(resolve){
+        var done=false,f=function(){if(!done){done=true;resolve()}};
+        if(camera.requestVideoFrameCallback){camera.requestVideoFrameCallback(f);setTimeout(f,100)}
+        else requestAnimationFrame(f);
+      });}
       function blinkScore(result){
         var list=result.faceBlendshapes&&result.faceBlendshapes[0]&&result.faceBlendshapes[0].categories||[];
         var left=0,right=0;
@@ -469,30 +492,29 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
         return result;
       }
       $('holdBlinkPrompt').textContent='Hold still & blink twice';
-      var blinks=0,eyesClosed=false,lastBlinkAt=0,start=performance.now();
+      var blinks=0,eyesClosed=false,base=null,start=performance.now();
       setStatus(livenessStatus,'Hold steady and blink twice naturally while looking at the camera.');
-      while(performance.now()-start<18000&&blinks<2){
+      /* A blink counts the moment the lids close; after the second, wait for the eyes to reopen. */
+      while(performance.now()-start<25000&&(blinks<2||eyesClosed)){
         var result=await readOneFace();
         if(result){
           var score=blinkScore(result);
-          if(score>.62)eyesClosed=true;
-          if(eyesClosed&&score<.25){
-            var now=performance.now();
-            if(now-lastBlinkAt>450){
-              blinks++;
-              lastBlinkAt=now;
-              if(blinks===1)$('holdBlinkPrompt').textContent='Blink once more';
-              setStatus(livenessStatus,blinks===1?'First blink detected. Blink one more time.':'Two blinks detected. Preparing your selfie…');
-            }
+          if(base===null||score<base)base=score;else base+=(Math.min(score,.35)-base)*.02;
+          var closeAt=Math.min(.55,Math.max(.3,base+.18));
+          if(!eyesClosed&&score>closeAt){
+            eyesClosed=true;blinks++;
+            $('holdBlinkPrompt').textContent=blinks===1?'Blink once more':'Open your eyes';
+          }else if(eyesClosed&&score<closeAt-.1){
             eyesClosed=false;
           }
         }
         await nextFrame();
       }
+      if(eyesClosed)blinks=0;
       if(blinks!==2)throw new Error('Two separate blinks were not detected. Please look at the camera and try again.');
       setStatus(livenessStatus,'Live-person check passed. Capturing your selfie…');
       livenessPassed=true;
-    }finally{if(landmarker&&landmarker.close)landmarker.close();}
+    }
   }
 
   var captureBusy=false;
@@ -503,7 +525,7 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
     setStatus(uploadStatus,'');setStatus(cameraStatus,'Requesting camera permission…');setStatus(locationStatus,'Location permission will be requested after the selfie is captured.');
     try{
       if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Camera access requires HTTPS and a supported browser.');
-      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:4096},height:{ideal:3072}},audio:false});
+      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:480},frameRate:{ideal:60}},audio:false});
       camera.srcObject=cameraStream;camera.hidden=false;$('cameraPlaceholder').hidden=true;$('holdBlinkPrompt').hidden=false;
       await new Promise(function(resolve,reject){
         if(camera.readyState>=2&&camera.videoWidth){resolve();return}
