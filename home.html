@@ -2,7 +2,15 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<script>try{if(sessionStorage.getItem('dl-auth')!=='1'||sessionStorage.getItem('dl-live')!=='1')location.replace('index.html')}catch(e){}</script>
+<script>
+try{
+  if(sessionStorage.getItem('dl-auth')!=='1'||sessionStorage.getItem('dl-live')!=='1'){
+    location.replace('index.html');
+  }else if(sessionStorage.getItem('dl-transition')==='1'){
+    document.documentElement.classList.add('dl-entering');
+  }
+}catch(e){}
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DARKLAKE — Betrayal is more than Death</title>
 <meta name="description" content="DARKLAKE is a Cyprus-based software company building military-grade software.">
@@ -669,6 +677,31 @@ img, video, iframe { max-width: 100%; }
 .adm-msg.ok{color:var(--ok)}
 .adm-msg.err{color:#ff453a}
 </style>
+
+<style>
+/* Smooth authenticated arrival: no flash of the homepage logo/header. */
+html.dl-entering::after{
+ content:"";position:fixed;inset:0;z-index:2147483000;pointer-events:none;
+ opacity:1;background:radial-gradient(ellipse at 50% 45%,#17213b 0%,#080d1b 58%,#020308 100%);
+ animation:dlHomeReveal .95s cubic-bezier(.22,.72,.18,1) .12s forwards;
+}
+@keyframes dlHomeReveal{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){html.dl-entering::after{animation-duration:.01ms;animation-delay:0ms}}
+</style>
+<script>
+(function(){
+  if(!document.documentElement.classList.contains('dl-entering'))return;
+  function finishArrival(){
+    window.setTimeout(function(){
+      document.documentElement.classList.remove('dl-entering');
+      try{sessionStorage.removeItem('dl-transition')}catch(e){}
+    },1150);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',finishArrival,{once:true});
+  else finishArrival();
+})();
+</script>
+
 </head>
 <body>
 
