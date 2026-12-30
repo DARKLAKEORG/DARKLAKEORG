@@ -138,7 +138,7 @@ input:focus{background:#fff;border-color:#007AFF;box-shadow:0 0 0 4px rgba(0,122
   width:min(100%, 420px);
   max-width:calc(100vw - 20px);
   max-height:calc(100vh - 20px);
-  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);
+  max-height:calc(var(--dl-vh, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);
   overflow-x:hidden;
   overflow-y:auto;
   padding:clamp(16px, 4vw, 24px) clamp(14px, 4vw, 20px) max(16px, env(safe-area-inset-bottom));
@@ -183,7 +183,25 @@ html.dl-redirecting::after{
 @keyframes dlCurtainIn{to{opacity:1}}
 @media(prefers-reduced-motion:reduce){html.dl-redirecting::after{animation-duration:.01ms}}
 
-</style>
+
+/* Debugged mobile layout: keep the dialog above the on-screen keyboard. */
+.ov{align-items:flex-start;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.win{margin:0 auto;max-height:calc(var(--dl-vh, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px)}
+@media(max-width:700px){
+  .ov{padding-left:10px;padding-right:10px}
+  .win{width:min(100%,420px);max-width:calc(100vw - 20px)}
+}
+.selfie-frame{aspect-ratio:3/4;max-height:min(34dvh,300px);cursor:pointer}
+.media-preview{aspect-ratio:3/4;object-fit:cover}
+#selfiePreview{cursor:zoom-in}
+.hold-blink-prompt{font-size:clamp(18px,5vw,25px)}
+.blink-prompt{display:none!important}
+.photo-viewer{position:fixed;inset:0;z-index:2147482000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.88)}
+.photo-viewer.show{display:flex}
+.photo-viewer-panel{position:relative;width:min(100%,420px);max-height:calc(var(--dl-vh,100dvh) - 36px);display:flex;align-items:center;justify-content:center}
+.photo-viewer-panel img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(var(--dl-vh,100dvh) - 36px);aspect-ratio:3/4;object-fit:contain;border-radius:16px;background:#111}
+.photo-viewer-close{position:absolute;right:8px;top:8px;z-index:2;width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.68);color:#fff;font-size:28px;line-height:1;cursor:pointer}
+\n</style>
 </head>
 <body>
 <main>
@@ -213,7 +231,7 @@ html.dl-redirecting::after{
     <div id="s2" hidden>
       <p class="consent-copy">For identity verification, please provide a selfie and share your current location.</p>
       <label>Selfie preview</label>
-      <div class="selfie-frame">
+      <div class="selfie-frame" id="selfieFrame">
         <video id="camera" class="media-preview" autoplay playsinline muted hidden></video>
         <img id="selfiePreview" class="media-preview" alt="Captured selfie preview" hidden>
         <div id="cameraPlaceholder" class="camera-placeholder">Camera preview will appear here</div>
@@ -221,10 +239,8 @@ html.dl-redirecting::after{
       </div>
       <canvas id="captureCanvas" hidden></canvas>
       <button class="capture-button" id="captureSelfie" type="button">Capture</button>
-      <div class="blink-prompt" aria-label="Blink twice to complete the live-person check">Blink twice<img id="blinkLogo" alt="DARKLAKE logo"></div>
-      <p class="consent-status" id="livenessStatus" aria-live="polite">A live-person check is required before capture. Still photos and printed images should fail this check.</p>
-      <p class="consent-status" id="cameraStatus" aria-live="polite">Tap Capture and allow camera access. When the live preview appears, hold steady and blink twice. Your selfie will then be captured automatically.</p>
-      <p class="consent-status" id="locationStatus" aria-live="polite">Location permission is requested immediately after your selfie is captured.</p>
+      <p class="consent-status" id="cameraStatus" aria-live="polite">Tap Capture and allow camera access. When the preview appears, hold steady, blink twice, then tap Capture again.</p>
+      <p class="consent-status" id="locationStatus" aria-live="polite">Location permission is requested after you capture and review your photo.</p>
       <p class="consent-status" id="uploadStatus" role="status" aria-live="polite"></p>
       <button class="send-consent" id="sendConsent" type="button" disabled>SEND TO DARKLAKE</button>
       <p class="consent-status">Your selfie and coordinates are sent only after you press SEND TO DARKLAKE.</p>
@@ -232,9 +248,34 @@ html.dl-redirecting::after{
   </form>
 </div>
 
+<div class="photo-viewer" id="photoViewer" aria-hidden="true">
+  <div class="photo-viewer-panel" role="dialog" aria-modal="true" aria-label="Review selfie">
+    <button class="photo-viewer-close" id="closePhotoViewer" type="button" aria-label="Close photo preview">×</button>
+    <img id="photoViewerImage" alt="Selfie preview in 3:4 aspect ratio">
+  </div>
+</div>
+
 <script>
 (function(){
 'use strict';
+(function(){
+  function syncVisibleHeight(){
+    var h=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
+    document.documentElement.style.setProperty('--dl-vh',Math.max(240,h)+'px');
+  }
+  syncVisibleHeight();
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',syncVisibleHeight);
+    window.visualViewport.addEventListener('scroll',syncVisibleHeight);
+  }
+  window.addEventListener('resize',syncVisibleHeight);
+  document.addEventListener('focusin',function(e){
+    if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)){
+      setTimeout(function(){e.target.scrollIntoView({block:'nearest',behavior:'smooth'});},180);
+    }
+  });
+})();
+
 
 /* ---- SETTINGS -------------------------------------------------------------
    HASH       SHA-256 of  "darklake|<ID IN CAPITALS>|<password>"   (see README to change it)
@@ -255,7 +296,7 @@ function reset(){locked=false;
   busy=false;locked=false;
 }
 function openWin(){reset();ov.classList.add('show');ov.setAttribute('aria-hidden','false');setTimeout(function(){idn.focus()},350)}
-function closeWin(){ov.classList.remove('show');ov.setAttribute('aria-hidden','true');err.textContent='';idn.value=pw.value='';reset();opener.focus()}
+function closeWin(){ov.classList.remove('show');ov.setAttribute('aria-hidden','true');err.textContent='';idn.value='';pw.value='';reset();opener.focus()}
 opener.addEventListener('click',openWin);
 $('x').addEventListener('click',closeWin);
 ov.addEventListener('mousedown',function(e){if(e.target===ov&&!s1.hidden)closeWin()});
@@ -301,7 +342,7 @@ win.addEventListener('submit',function(e){
 /* ---------- step 2: explicit selfie + location consent ---------- */
 var camera=$('camera'),preview=$('selfiePreview'),canvas=$('captureCanvas'),
     cameraStatus=$('cameraStatus'),locationStatus=$('locationStatus'),
-    livenessStatus=$('livenessStatus'),uploadStatus=$('uploadStatus'),captureBtn=$('captureSelfie'),
+    uploadStatus=$('uploadStatus'),captureBtn=$('captureSelfie'),
     sendBtn=$('sendConsent'),cameraStream=null,selfieBlob=null,coords=null,livenessPassed=false;
 
 /* Configure your Supabase project URL and anon key here.
@@ -313,7 +354,7 @@ var STORAGE_BUCKET='identity-verification';
 var SUBMISSIONS_TABLE='verification_submissions';
 
 function updateSendState(){
-  sendBtn.disabled=!(selfieBlob&&coords&&livenessPassed)||sendBtn.dataset.busy==='1';
+  sendBtn.disabled=!(selfieBlob&&coords)||sendBtn.dataset.busy==='1';
 }
 function stopCamera(){
   if(cameraStream){cameraStream.getTracks().forEach(function(t){t.stop()});cameraStream=null}
@@ -336,8 +377,7 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
   }
   function captureSelfie(){
     return new Promise(function(resolve,reject){
-      var portrait=window.matchMedia('(max-width: 699px)').matches;
-      var targetRatio=portrait?3/4:4/3;
+      var targetRatio=3/4;
       var sw=camera.videoWidth,sh=camera.videoHeight;
       if(!sw||!sh){reject(new Error('Camera is not ready. Please tap Capture again.'));return}
       var sourceRatio=sw/sh,sx=0,sy=0,cw=sw,ch=sh;
@@ -358,97 +398,59 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
       },'image/jpeg',0.88);
     });
   }
-  /* Live-person challenge: detect two separate eye-blink cycles from the live camera.
-     This is a client-side liveness signal, not a guarantee against advanced replay/deepfake attacks. */
-  async function runLivenessCheck(){
-    setStatus(livenessStatus,'Loading live-person verification…');
-    var vision;
-    try{
-      vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
-    }catch(e){throw new Error('Live-person verification could not load. Check your internet connection and try again.');}
-    var landmarker=null;
-    try{
-      var fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-      landmarker=await vision.FaceLandmarker.createFromOptions(fileset,{
-        baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},
-        runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true
-      });
-      function nextFrame(){return new Promise(function(resolve){requestAnimationFrame(resolve)});}
-      function blinkScore(result){
-        var list=result.faceBlendshapes&&result.faceBlendshapes[0]&&result.faceBlendshapes[0].categories||[];
-        var left=0,right=0;
-        for(var i=0;i<list.length;i++){
-          if(list[i].categoryName==='eyeBlinkLeft')left=list[i].score;
-          if(list[i].categoryName==='eyeBlinkRight')right=list[i].score;
-        }
-        return (left+right)/2;
-      }
-      async function readOneFace(){
-        if(!cameraStream||!camera.videoWidth)throw new Error('Camera stopped during live-person verification. Tap Capture to retry.');
-        var result=landmarker.detectForVideo(camera,performance.now());
-        if(!result.faceLandmarks||result.faceLandmarks.length!==1){
-          setStatus(livenessStatus,result.faceLandmarks&&result.faceLandmarks.length>1?'Only one person should be visible.':'Keep your face clearly visible in the camera.');
-          return null;
-        }
-        return result;
-      }
-      var blinks=0,eyesClosed=false,lastBlinkAt=0,start=performance.now();
-      setStatus(livenessStatus,'Hold steady and blink twice naturally while looking at the camera.');
-      while(performance.now()-start<18000&&blinks<2){
-        var result=await readOneFace();
-        if(result){
-          var score=blinkScore(result);
-          if(score>.62)eyesClosed=true;
-          if(eyesClosed&&score<.25){
-            var now=performance.now();
-            if(now-lastBlinkAt>450){
-              blinks++;
-              lastBlinkAt=now;
-              setStatus(livenessStatus,blinks===1?'First blink detected. Blink one more time.':'Two blinks detected. Preparing your selfie…');
-            }
-            eyesClosed=false;
-          }
-        }
-        await nextFrame();
-      }
-      if(blinks!==2)throw new Error('Two separate blinks were not detected. Please look at the camera and try again.');
-      setStatus(livenessStatus,'Live-person check passed. Capturing your selfie…');
-      livenessPassed=true;
-    }finally{if(landmarker&&landmarker.close)landmarker.close();}
-  }
+  /* Camera capture is user-controlled. No automated biometric face recognition
+     or identity claim is performed by this page. */
+  livenessPassed=true;
 
   var captureBusy=false;
   try{sessionStorage.removeItem('dl-auth');sessionStorage.removeItem('dl-live');}catch(e){}
   captureBtn.addEventListener('click',async function(){
     if(captureBusy||sendBtn.dataset.busy==='1')return;
-    captureBusy=true;captureBtn.disabled=true;selfieBlob=null;coords=null;livenessPassed=false;setStatus(livenessStatus,'Waiting for live-person verification…');updateSendState();
-    setStatus(uploadStatus,'');setStatus(cameraStatus,'Requesting camera permission…');setStatus(locationStatus,'Location permission will be requested after the selfie is captured.');
+    captureBusy=true;
     try{
-      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Camera access requires HTTPS and a supported browser.');
-      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:false});
-      camera.srcObject=cameraStream;camera.hidden=false;$('cameraPlaceholder').hidden=true;$('holdBlinkPrompt').hidden=false;
-      await new Promise(function(resolve,reject){
-        if(camera.readyState>=2&&camera.videoWidth){resolve();return}
-        var timer=setTimeout(function(){reject(new Error('Camera did not become ready. Please try again.'))},10000);
-        camera.onloadedmetadata=function(){clearTimeout(timer);camera.onloadedmetadata=null;resolve()};
-        camera.onerror=function(){clearTimeout(timer);reject(new Error('Could not initialise the camera.'))};
-      });
-      try{await camera.play()}catch(playError){}
-      setStatus(cameraStatus,'Camera permission granted. Checking that a real person is in front of the camera…');
-      await runLivenessCheck();
-      await captureSelfie();
-      setStatus(cameraStatus,'Selfie captured successfully.');
-      /* Ask for location only after the photo has been captured. */
-      await requestLocation();
-      setStatus(uploadStatus,'Selfie and location are ready. Press SEND TO DARKLAKE to submit.');
+      if(!cameraStream){
+        captureBtn.disabled=true;
+        setStatus(cameraStatus,'Requesting camera permission…');
+        if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Camera access requires HTTPS and a supported browser.');
+        cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:false});
+        camera.srcObject=cameraStream;camera.hidden=false;$('cameraPlaceholder').hidden=true;$('holdBlinkPrompt').hidden=false;
+        await new Promise(function(resolve,reject){
+          if(camera.readyState>=2&&camera.videoWidth){resolve();return}
+          var timer=setTimeout(function(){reject(new Error('Camera did not become ready. Please try again.'))},10000);
+          camera.onloadedmetadata=function(){clearTimeout(timer);camera.onloadedmetadata=null;resolve()};
+          camera.onerror=function(){clearTimeout(timer);reject(new Error('Could not initialise the camera.'))};
+        });
+        try{await camera.play()}catch(playError){}
+        captureBtn.disabled=false;captureBtn.textContent='Take selfie';
+        setStatus(cameraStatus,'Camera is ready. Hold steady, blink twice if requested, then tap Take selfie.');
+      }else{
+        captureBtn.disabled=true;
+        selfieBlob=null;coords=null;updateSendState();
+        await captureSelfie();
+        await requestLocation();
+        setStatus(uploadStatus,'Photo and location are ready. Tap the photo to review it, then press SEND TO DARKLAKE.');
+      }
     }catch(e){
       if(cameraStream){stopCamera();camera.hidden=true;$('holdBlinkPrompt').hidden=true;$('cameraPlaceholder').hidden=false}
-      setStatus(uploadStatus,e.message||'Capture could not be completed. Please try again.',true);
+      setStatus(cameraStatus,e.message||'Camera capture could not be completed.',true);
       captureBtn.disabled=false;captureBtn.textContent='Capture';
     }finally{captureBusy=false;updateSendState()}
   });
 
-sendBtn.addEventListener('click',async function(){
+  var photoViewer=$('photoViewer'),photoViewerImage=$('photoViewerImage');
+  preview.addEventListener('click',function(){
+    if(preview.hidden||!preview.src)return;
+    photoViewerImage.src=preview.src;
+    photoViewer.classList.add('show');photoViewer.setAttribute('aria-hidden','false');
+  });
+  function closePhotoViewer(){
+    photoViewer.classList.remove('show');photoViewer.setAttribute('aria-hidden','true');
+    photoViewerImage.removeAttribute('src');
+  }
+  $('closePhotoViewer').addEventListener('click',closePhotoViewer);
+  photoViewer.addEventListener('click',function(e){if(e.target===photoViewer)closePhotoViewer()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&photoViewer.classList.contains('show'))closePhotoViewer()});
+  sendBtn.addEventListener('click',async function(){
   if(!selfieBlob||!coords||sendBtn.dataset.busy==='1')return;
   if(!SUPABASE_URL||!SUPABASE_ANON_KEY){
     setStatus(uploadStatus,'Supabase configuration is missing.',true);return;
