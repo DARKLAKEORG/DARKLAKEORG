@@ -184,12 +184,30 @@ html.dl-redirecting::after{
 @media(prefers-reduced-motion:reduce){html.dl-redirecting::after{animation-duration:.01ms}}
 
 
-/* Debugged mobile layout: keep the dialog above the on-screen keyboard. */
-.ov{align-items:flex-start;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
-.win{margin:0 auto;max-height:calc(var(--dl-vh, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px)}
+/* Responsive dialog: centre it inside the currently visible viewport,
+   leaving breathing room for browser chrome and the on-screen keyboard. */
+.ov{
+  top:var(--dl-vv-top,0px);
+  bottom:auto;
+  height:var(--dl-vh,100dvh);
+  box-sizing:border-box;
+  align-items:center;
+  justify-items:center;
+  padding:18px max(12px,env(safe-area-inset-right)) 18px max(12px,env(safe-area-inset-left));
+  overflow:hidden;
+}
+.win{
+  margin:auto;
+  max-height:calc(var(--dl-vh,100dvh) - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height:0;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
 @media(max-width:700px){
-  .ov{padding-left:10px;padding-right:10px}
-  .win{width:min(100%,420px);max-width:calc(100vw - 20px)}
+  .win{width:min(100%,420px);max-width:calc(100vw - 24px)}
+}
+@media(min-width:701px){
+  .win{width:min(100%,420px)}
 }
 .selfie-frame{aspect-ratio:3/4;max-height:min(34dvh,300px);cursor:pointer}
 .media-preview{aspect-ratio:3/4;object-fit:cover}
@@ -260,8 +278,11 @@ html.dl-redirecting::after{
 'use strict';
 (function(){
   function syncVisibleHeight(){
-    var h=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
+    var vv=window.visualViewport;
+    var h=(vv&&vv.height)||window.innerHeight;
+    var top=(vv&&typeof vv.offsetTop==='number')?vv.offsetTop:0;
     document.documentElement.style.setProperty('--dl-vh',Math.max(240,h)+'px');
+    document.documentElement.style.setProperty('--dl-vv-top',Math.max(0,top)+'px');
   }
   syncVisibleHeight();
   if(window.visualViewport){
