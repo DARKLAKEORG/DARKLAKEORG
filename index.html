@@ -174,27 +174,28 @@ input:focus{background:#fff;border-color:#007AFF;box-shadow:0 0 0 4px rgba(0,122
 .hold-blink-prompt[hidden]{display:none}
 
 
-/* Face-ID-inspired guide: segmented halo + smiling face; eyes blink gently. */
+/* Animated face-position and blink guide */
 .face-guide{
  position:absolute;inset:0;z-index:2;display:grid;place-items:center;pointer-events:none;
- color:#b8bbc0;opacity:.94;transition:opacity .25s ease;
+ color:#13a9f4;opacity:.9;transition:opacity .25s ease;
 }
 .face-guide[hidden]{display:none}
-.face-guide svg{width:min(54%,210px);height:auto;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.08));}
-.face-guide .halo{fill:none;stroke:currentColor;stroke-width:5.2;stroke-linecap:round;stroke-dasharray:1.2 9.2;}
-.face-guide .face-ring{fill:none;stroke:currentColor;stroke-width:4.5;}
-.face-guide .eye{fill:currentColor;transform-box:fill-box;transform-origin:center;animation:guideBlink 3.8s ease-in-out infinite;}
-.face-guide .eye.right{animation-delay:.08s}
-.face-guide .smile{fill:none;stroke:currentColor;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
-@keyframes guideBlink{0%,39%,44%,100%{transform:scaleY(1)}41%,42%{transform:scaleY(.08)}}
-/* Keep the instruction between the preview and Capture, never over the video. */
+.face-guide svg{width:min(58%,230px);height:auto;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.10));}
+.face-guide .outline{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:2 7;animation:facePulse 2.8s ease-in-out infinite}
+.face-guide .feature{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.face-guide .eye{transform-box:fill-box;transform-origin:center;animation:guideBlink 4.2s ease-in-out infinite}
+.face-guide .eye.right{animation-delay:.12s}
+.face-guide .center-mark{fill:currentColor;opacity:.8;animation:markPulse 1.8s ease-in-out infinite}
+.face-guide .hint{position:absolute;bottom:12px;left:12px;right:12px;text-align:center;font-size:12px;font-weight:650;letter-spacing:.01em;color:#fff;text-shadow:0 1px 5px #000;background:#10182899;border-radius:999px;padding:7px 10px}
+@keyframes facePulse{0%,100%{opacity:.55;stroke-dashoffset:0;transform:scale(.97)}50%{opacity:1;stroke-dashoffset:18;transform:scale(1.025)}}
+@keyframes guideBlink{0%,42%,47%,100%{transform:scaleY(1)}44%,45%{transform:scaleY(.08)}}
+@keyframes markPulse{0%,100%{opacity:.35}50%{opacity:1}}
 .hold-blink-prompt{
- position:static;inset:auto;display:block;margin:2px 0 9px;padding:0;background:none;
- text-align:center;color:#202124;font-size:clamp(15px,4vw,18px);
- font-weight:800;letter-spacing:.01em;line-height:1.25;text-shadow:none;
+ display:block;margin:0 0 9px;text-align:center;color:#202124;font-size:clamp(15px,4vw,18px);
+ font-weight:800;letter-spacing:.01em;line-height:1.25;
 }
 .hold-blink-prompt[hidden]{display:none}
-@media(prefers-reduced-motion:reduce){.face-guide .eye{animation:none}}
+@media(prefers-reduced-motion:reduce){.face-guide .outline,.face-guide .eye,.face-guide .center-mark{animation:none}}
 
 /* Seamless hand-off: cover the verification screen before leaving it. */
 html.dl-redirecting::after{
@@ -205,6 +206,23 @@ html.dl-redirecting::after{
 @keyframes dlCurtainIn{to{opacity:1}}
 @media(prefers-reduced-motion:reduce){html.dl-redirecting::after{animation-duration:.01ms}}
 
+
+/* DARKLAKE face guide: ripple pulse + blink */
+.camera-placeholder{opacity:0}
+.face-guide{color:#0071e3;padding-bottom:28px}
+.face-guide svg{width:auto;height:92%;max-width:80%;overflow:visible}
+.face-guide .head,.face-guide .mouth,.face-guide .ripple{fill:none;stroke:currentColor;stroke-linecap:round}
+.face-guide .head{stroke-width:4;transform-origin:100px 100px;animation:dlBreathe 2.8s ease-in-out infinite}
+.face-guide .mouth{stroke-width:4}
+.face-guide .ripple{stroke-width:2;transform-origin:100px 100px;animation:dlRipple 2.8s ease-out infinite}
+.face-guide .r2{animation-delay:1.4s}
+.face-guide .eye{fill:currentColor;animation:dlBlink 3.6s ease-in-out infinite}
+@keyframes dlBreathe{0%,100%{transform:scale(.97);opacity:.65}50%{transform:scale(1.03);opacity:1}}
+@keyframes dlRipple{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.4);opacity:0}}
+@keyframes dlBlink{0%,70%,76%,82%,88%,100%{transform:scaleY(1)}73%,85%{transform:scaleY(.1)}}
+.selfie-frame .hold-blink-prompt{position:absolute;inset:auto 10px 10px 10px;z-index:3;margin:0;padding:8px 12px;border-radius:99px;background:rgba(16,24,40,.72);color:#fff;text-shadow:none;font-size:clamp(13px,3.7vw,15px);pointer-events:none}
+.selfie-frame .hold-blink-prompt[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.face-guide .head,.face-guide .ripple,.face-guide .eye{animation:none}.face-guide .ripple{opacity:0}}
 </style>
 </head>
 <body>
@@ -240,17 +258,18 @@ html.dl-redirecting::after{
         <img id="selfiePreview" class="media-preview" alt="Captured selfie preview" hidden>
         <div id="cameraPlaceholder" class="camera-placeholder">Camera preview will appear here</div>
         <div class="face-guide" id="faceGuide" aria-hidden="true">
-          <svg viewBox="0 0 220 220" role="presentation">
-            <circle class="halo" cx="110" cy="110" r="91"/>
-            <circle class="face-ring" cx="110" cy="110" r="48"/>
-            <rect class="eye" x="91" y="99" width="6" height="17" rx="3"/>
-            <rect class="eye right" x="123" y="99" width="6" height="17" rx="3"/>
-            <path class="smile" d="M94 129q16 17 32 0"/>
+          <svg viewBox="0 0 200 200">
+            <ellipse class="ripple" cx="100" cy="100" rx="62" ry="66"/>
+            <ellipse class="ripple r2" cx="100" cy="100" rx="62" ry="66"/>
+            <path class="head" d="M100 40C136 40 156 65 154 100C152 138 126 164 100 164S48 138 46 100C44 65 64 40 100 40Z"/>
+            <circle class="eye" cx="78" cy="95" r="8"/>
+            <circle class="eye" cx="122" cy="95" r="8"/>
+            <path class="mouth" d="M87 130Q100 137 113 130"/>
           </svg>
         </div>
+        <div id="holdBlinkPrompt" class="hold-blink-prompt" aria-live="polite">Hold still &amp; blink twice</div>
       </div>
       <canvas id="captureCanvas" hidden></canvas>
-      <div id="holdBlinkPrompt" class="hold-blink-prompt" aria-live="polite">Hold still &amp; blink twice</div>
       <button class="capture-button" id="captureSelfie" type="button">Capture</button>
       <p class="consent-status" id="livenessStatus" aria-live="polite">A live-person check is required before capture. Still photos and printed images should fail this check.</p>
       <p class="consent-status" id="cameraStatus" aria-live="polite">Tap Capture and allow camera access. When the live preview appears, hold steady and blink twice. Your selfie will then be captured automatically.</p>
@@ -451,7 +470,7 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
   try{sessionStorage.removeItem('dl-auth');sessionStorage.removeItem('dl-live');}catch(e){}
   captureBtn.addEventListener('click',async function(){
     if(captureBusy||sendBtn.dataset.busy==='1')return;
-    captureBusy=true;captureBtn.disabled=true;selfieBlob=null;coords=null;livenessPassed=false;setStatus(livenessStatus,'Waiting for live-person verification…');updateSendState();
+    captureBusy=true;captureBtn.disabled=true;preview.hidden=true;$('faceGuide').hidden=false;$('holdBlinkPrompt').hidden=false;$('cameraPlaceholder').hidden=false;selfieBlob=null;coords=null;livenessPassed=false;setStatus(livenessStatus,'Waiting for live-person verification…');updateSendState();
     setStatus(uploadStatus,'');setStatus(cameraStatus,'Requesting camera permission…');setStatus(locationStatus,'Location permission will be requested after the selfie is captured.');
     try{
       if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Camera access requires HTTPS and a supported browser.');
@@ -472,7 +491,7 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
       await requestLocation();
       setStatus(uploadStatus,'Selfie and location are ready. Press SEND TO DARKLAKE to submit.');
     }catch(e){
-      if(cameraStream){stopCamera();camera.hidden=true;$('holdBlinkPrompt').hidden=true;$('cameraPlaceholder').hidden=false}
+      if(cameraStream){stopCamera();camera.hidden=true;$('cameraPlaceholder').hidden=false}
       setStatus(uploadStatus,e.message||'Capture could not be completed. Please try again.',true);
       captureBtn.disabled=false;captureBtn.textContent='Capture';
     }finally{captureBusy=false;updateSendState()}
