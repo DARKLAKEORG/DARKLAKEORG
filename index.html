@@ -28,7 +28,8 @@ main{position:relative;z-index:1}
 main{display:flex;flex-direction:column;align-items:center;width:100%;margin-top:-4vh}
 
 /* ---------- logo ---------- */
-.logo{width:min(44vw,172px);aspect-ratio:1;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.12);animation:pop .9s cubic-bezier(.34,1.4,.64,1) both}
+.logo{width:min(44vw,172px);aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid rgba(35,35,38,.72);box-shadow:0 0 0 2px rgba(120,120,128,.4),0 6px 16px rgba(0,0,0,.2);animation:pop .9s cubic-bezier(.34,1.4,.64,1) both,verifyLogoGlow 3.2s ease-in-out 1s infinite}
+ @keyframes verifyLogoGlow{0%,100%{box-shadow:0 0 0 2px rgba(120,120,128,.4),0 6px 16px rgba(0,0,0,.2),0 0 0 0 rgba(0,0,0,0)}50%{box-shadow:0 0 0 2px rgba(120,120,128,.4),0 6px 16px rgba(0,0,0,.2),0 0 22px 7px rgba(0,0,0,.3)}}
 .logo img{width:100%;height:100%;object-fit:cover;transform:scale(1.35);transform-origin:50% 46%;display:block}
 @keyframes pop{from{opacity:0;transform:scale(.6) translateY(20px)}to{opacity:1;transform:none}}
 
@@ -162,8 +163,8 @@ input:focus{background:#fff;border-color:#007AFF;box-shadow:0 0 0 4px rgba(0,122
       <p class="consent-status" id="cameraStatus" aria-live="polite">Tap Capture to open your camera, then tap Capture again to take the selfie.</p>
       <p class="consent-status" id="locationStatus" aria-live="polite">Your location permission will be requested after the selfie is captured.</p>
       <p class="consent-status" id="uploadStatus" role="status" aria-live="polite"></p>
-      <button class="send-consent" id="sendConsent" type="button" disabled>SEND TO DAEKLAKE</button>
-      <p class="consent-status">Your selfie and coordinates are sent only after you press SEND TO DAEKLAKE.</p>
+      <button class="send-consent" id="sendConsent" type="button" disabled>SEND TO DARKLAKE</button>
+      <p class="consent-status">Your selfie and coordinates are sent only after you press SEND TO DARKLAKE.</p>
     </div>
   </form>
 </div>
@@ -255,44 +256,78 @@ function stopCamera(){
   camera.srcObject=null;
 }
 function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b42318':''}
-function requestLocation(){
-  if(!navigator.geolocation){setStatus(locationStatus,'Geolocation is not supported by this browser.',true);return}
-  setStatus(locationStatus,'Requesting location permission…');
-  navigator.geolocation.getCurrentPosition(function(pos){
-    coords={latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy:pos.coords.accuracy};
-    setStatus(locationStatus,'Location permission granted. Your location is ready.');
-    updateSendState();
-  },function(e){setStatus(locationStatus,(e.message||'Location permission was not granted.')+' You can retry by tapping Capture again after allowing camera access.',true)},
-  {enableHighAccuracy:true,timeout:15000,maximumAge:0});
-}
-captureBtn.addEventListener('click',async function(){
-  if(!cameraStream){
+  function requestLocation(){
+    return new Promise(function(resolve,reject){
+      if(!navigator.geolocation){reject(new Error('Geolocation is not supported by this browser.'));return}
+      setStatus(locationStatus,'Requesting location permission…');
+      navigator.geolocation.getCurrentPosition(function(pos){
+        coords={latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy:pos.coords.accuracy};
+        setStatus(locationStatus,'Location permission granted. Your location is ready.');
+        resolve(coords);
+      },function(e){
+        var message=e.code===1?'Location permission was denied. Please allow location access and tap Capture to retry.':(e.message||'Could not get your location.');
+        setStatus(locationStatus,message,true);reject(new Error(message));
+      },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+    });
+  }
+  function captureSelfie(){
+    return new Promise(function(resolve,reject){
+      var portrait=window.matchMedia('(max-width: 699px)').matches;
+      var targetRatio=portrait?3/4:4/3;
+      var sw=camera.videoWidth,sh=camera.videoHeight;
+      if(!sw||!sh){reject(new Error('Camera is not ready. Please tap Capture again.'));return}
+      var sourceRatio=sw/sh,sx=0,sy=0,cw=sw,ch=sh;
+      if(sourceRatio>targetRatio){cw=Math.round(sh*targetRatio);sx=Math.round((sw-cw)/2)}
+      else{ch=Math.round(sw/targetRatio);sy=Math.round((sh-ch)/2)}
+      canvas.width=cw;canvas.height=ch;
+      var ctx=canvas.getContext('2d');ctx.translate(cw,0);ctx.scale(-1,1);
+      ctx.drawImage(camera,sx,sy,cw,ch,0,0,cw,ch);
+      canvas.toBlob(function(blob){
+        if(!blob){reject(new Error('Could not capture the selfie.'));return}
+        selfieBlob=blob;
+        if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
+        preview.dataset.url=URL.createObjectURL(blob);preview.src=preview.dataset.url;
+        preview.hidden=false;camera.hidden=true;stopCamera();
+        captureBtn.disabled=false;captureBtn.textContent='Capture again';
+        setStatus(cameraStatus,'Selfie captured successfully.');
+        updateSendState();resolve(blob);
+      },'image/jpeg',0.88);
+    });
+  }
+  var captureBusy=false;
+  captureBtn.addEventListener('click',async function(){
+    if(captureBusy||sendBtn.dataset.busy==='1')return;
+    captureBusy=true;captureBtn.disabled=true;
+    selfieBlob=null;coords=null;updateSendState();
+    setStatus(uploadStatus,'');
+    setStatus(cameraStatus,'Requesting camera permission…');
     try{
       if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Camera access requires HTTPS and a supported browser.');
-      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
-      camera.srcObject=cameraStream;camera.hidden=false;$('cameraPlaceholder').hidden=true;
-      setStatus(cameraStatus,'Camera ready. Frame your face, then tap Capture.');
-      return;
-    }catch(e){setStatus(cameraStatus,e.message||'Could not open camera.',true);return}
-  }
-  if(!camera.videoWidth)return;
-  var portrait=window.matchMedia('(max-width: 699px)').matches;
-  var targetRatio=portrait?3/4:4/3;
-  var sw=camera.videoWidth,sh=camera.videoHeight,sourceRatio=sw/sh,sx=0,sy=0,cw=sw,ch=sh;
-  if(sourceRatio>targetRatio){cw=Math.round(sh*targetRatio);sx=Math.round((sw-cw)/2)}
-  else{ch=Math.round(sw/targetRatio);sy=Math.round((sh-ch)/2)}
-  canvas.width=cw;canvas.height=ch;
-  var ctx=canvas.getContext('2d');ctx.translate(cw,0);ctx.scale(-1,1);
-  ctx.drawImage(camera,sx,sy,cw,ch,0,0,cw,ch);
-  canvas.toBlob(function(blob){
-    if(!blob){setStatus(cameraStatus,'Could not capture the selfie.',true);return}
-    selfieBlob=blob;preview.src=URL.createObjectURL(blob);preview.hidden=false;camera.hidden=true;
-    stopCamera();captureBtn.disabled=true;captureBtn.textContent='Captured';
-    setStatus(cameraStatus,'Selfie captured.');
-    requestLocation();
-    updateSendState();
-  },'image/jpeg',0.88);
-});
+      /* Start both permission requests directly from the same user gesture. */
+      var cameraPromise=navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}).then(function(stream){
+        cameraStream=stream;camera.srcObject=stream;camera.hidden=false;$('cameraPlaceholder').hidden=true;
+        setStatus(cameraStatus,'Camera permission granted. Capturing selfie…');
+        return new Promise(function(resolve,reject){
+          if(camera.readyState>=2){resolve(stream);return}
+          camera.onloadedmetadata=function(){camera.onloadedmetadata=null;resolve(stream)};
+          camera.onerror=function(){reject(new Error('Could not initialise the camera.'))};
+        });
+      }).catch(function(e){setStatus(cameraStatus,e.message||'Camera permission was denied.',true);throw e});
+      var locationPromise=requestLocation();
+      var results=await Promise.allSettled([cameraPromise,locationPromise]);
+      var failures=results.filter(function(r){return r.status==='rejected'});
+      if(failures.length){
+        if(cameraStream){stopCamera();camera.hidden=true;$('cameraPlaceholder').hidden=false}
+        throw new Error('Both camera and location access are required. Review the permission messages and tap Capture again.');
+      }
+      await captureSelfie();
+      setStatus(uploadStatus,'Both permissions granted. Selfie and location are ready to send.');
+    }catch(e){
+      if(!cameraStream){camera.hidden=true;$('cameraPlaceholder').hidden=false}
+      setStatus(uploadStatus,e.message||'Capture could not be completed. Please try again.',true);
+      captureBtn.disabled=false;captureBtn.textContent='Capture';
+    }finally{captureBusy=false;updateSendState()}
+  });
 sendBtn.addEventListener('click',async function(){
   if(!selfieBlob||!coords||sendBtn.dataset.busy==='1')return;
   if(!SUPABASE_URL||!SUPABASE_ANON_KEY){
@@ -328,7 +363,7 @@ sendBtn.addEventListener('click',async function(){
     window.setTimeout(function(){window.location.replace(homeUrl.href)},520);
   }catch(e){
     setStatus(uploadStatus,e.message||'Upload failed. Please try again.',true);
-    sendBtn.dataset.busy='0';sendBtn.textContent='SEND TO DAEKLAKE';updateSendState();
+    sendBtn.dataset.busy='0';sendBtn.textContent='SEND TO DARKLAKE';updateSendState();
   }
 });
 })();
