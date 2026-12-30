@@ -1,4 +1,4 @@
-## Let's be STEALTH together 🧑‍💻👋
+## be S_T_E_A_L_T_H 🧑‍💻👋
 
 <!--
 **DARKLAKEORG/DARKLAKEORG** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
