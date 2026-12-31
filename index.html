@@ -305,9 +305,6 @@ button{touch-action:manipulation}
 /* Quiet, Face-ID-inspired neutral guide with delicate registration marks. */
 .face-guide{color:#858b94!important;padding-bottom:0;opacity:1}
 .face-guide svg{width:auto;height:78%;max-width:72%;filter:none}
-.face-guide .detail-ring,.face-guide .detail-ticks{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
-.face-guide .detail-ring{stroke-width:1.35;opacity:.42;stroke-dasharray:1.2 5.2}
-.face-guide .detail-ticks{stroke-width:1.5;opacity:.58}
 .face-guide .head{stroke:currentColor;stroke-width:4;fill:none;opacity:.95}
 .face-guide .eye{stroke:currentColor;fill:none;stroke-width:6;stroke-linecap:round;transform-box:view-box;transform-origin:100px 86px;animation:dlNatural 4.5s linear infinite}
 .face-guide .nose,.face-guide .mouth{stroke:currentColor;fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
@@ -315,37 +312,30 @@ button{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){.face-guide .eye{animation:none}}
 </style>
 
-<style id="face-id-outer-ticks">
-/* One widely spaced orbit of short marks, with a single light travelling around it. */
-.face-guide .orbit-ticks{
+
+<style id="face-id-radial-orbit">
+.face-guide svg{overflow:visible}
+.face-guide .face-symbol{transform-box:fill-box;transform-origin:center}
+.face-guide .orbit-tick{
   fill:none;
-  stroke:currentColor;
-  stroke-width:3.2;
+  stroke:#aeb4bc;
+  stroke-width:2.8;
   stroke-linecap:round;
-  stroke-dasharray:2.8 5.8;
-  opacity:.48;
+  opacity:.62;
+  animation:faceOrbitLight 5.12s linear infinite;
+  animation-delay:calc(var(--tick-index) * -0.08s);
 }
-.face-guide .orbit-light{
-  fill:none;
-  stroke:#f8fbff;
-  stroke-width:4.2;
-  stroke-linecap:round;
-  stroke-dasharray:3.4 549.5;
-  stroke-dashoffset:0;
-  opacity:0;
-  filter:drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 7px #8fcaff);
-  animation:orbitLightTravel 4.8s linear infinite;
-}
-@keyframes orbitLightTravel{
-  0%{stroke-dashoffset:0;opacity:.15}
-  4%{opacity:1}
-  96%{opacity:1}
-  100%{stroke-dashoffset:-552.9;opacity:.15}
+@keyframes faceOrbitLight{
+  0%,72%,100%{stroke:#aeb4bc;opacity:.62;stroke-width:2.8}
+  78%{stroke:#ffffff;opacity:1;stroke-width:3.5}
+  84%{stroke:#d8eaff;opacity:.98;stroke-width:3.2}
+  90%{stroke:#aeb4bc;opacity:.62;stroke-width:2.8}
 }
 @media(prefers-reduced-motion:reduce){
-  .face-guide .orbit-light{animation:none;opacity:.8}
+  .face-guide .orbit-tick{animation:none;opacity:.7;stroke:#aeb4bc}
 }
 </style>
+
 
 </head>
 <body>
@@ -381,14 +371,80 @@ button{touch-action:manipulation}
         <img id="selfiePreview" class="media-preview" alt="Captured selfie preview" hidden>
         <div id="cameraPlaceholder" class="camera-placeholder">Camera preview will appear here</div>
         <div class="face-guide" id="faceGuide" aria-hidden="true">
-          <svg viewBox="0 0 200 200">
-            <circle class="orbit-ticks" cx="100" cy="100" r="88"/>
-            <circle class="orbit-light" cx="100" cy="100" r="88"/>
-            <circle class="head" cx="100" cy="100" r="62"/>
-            <path class="eye" d="M76 80V92"/>
-            <path class="eye" d="M124 80V92"/>
-            <path class="nose" d="M103 80V108Q103 115 95 115"/>
-            <path class="mouth" d="M77 128Q100 148 123 128"/>
+          <svg viewBox="0 0 200 200" role="img" aria-hidden="true">
+            <g class="face-symbol" transform="translate(35 35) scale(.65)">
+              <circle class="head" cx="100" cy="100" r="62"/>
+              <path class="eye" d="M76 80V92"/>
+              <path class="eye" d="M124 80V92"/>
+              <path class="nose" d="M103 80V108Q103 115 95 115"/>
+              <path class="mouth" d="M77 128Q100 148 123 128"/>
+            </g>
+            <g class="orbit-ticks">
+              <line class="orbit-tick" style="--tick-index:0" x1="100" y1="7" x2="100" y2="15" transform="rotate(0.0000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:1" x1="100" y1="7" x2="100" y2="15" transform="rotate(5.6250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:2" x1="100" y1="7" x2="100" y2="15" transform="rotate(11.2500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:3" x1="100" y1="7" x2="100" y2="15" transform="rotate(16.8750 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:4" x1="100" y1="7" x2="100" y2="15" transform="rotate(22.5000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:5" x1="100" y1="7" x2="100" y2="15" transform="rotate(28.1250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:6" x1="100" y1="7" x2="100" y2="15" transform="rotate(33.7500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:7" x1="100" y1="7" x2="100" y2="15" transform="rotate(39.3750 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:8" x1="100" y1="7" x2="100" y2="15" transform="rotate(45.0000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:9" x1="100" y1="7" x2="100" y2="15" transform="rotate(50.6250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:10" x1="100" y1="7" x2="100" y2="15" transform="rotate(56.2500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:11" x1="100" y1="7" x2="100" y2="15" transform="rotate(61.8750 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:12" x1="100" y1="7" x2="100" y2="15" transform="rotate(67.5000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:13" x1="100" y1="7" x2="100" y2="15" transform="rotate(73.1250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:14" x1="100" y1="7" x2="100" y2="15" transform="rotate(78.7500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:15" x1="100" y1="7" x2="100" y2="15" transform="rotate(84.3750 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:16" x1="100" y1="7" x2="100" y2="15" transform="rotate(90.0000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:17" x1="100" y1="7" x2="100" y2="15" transform="rotate(95.6250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:18" x1="100" y1="7" x2="100" y2="15" transform="rotate(101.2500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:19" x1="100" y1="7" x2="100" y2="15" transform="rotate(106.8750 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:20" x1="100" y1="7" x2="100" y2="15" transform="rotate(112.5000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:21" x1="100" y1="7" x2="100" y2="15" transform="rotate(118.1250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:22" x1="100" y1="7" x2="100" y2="15" transform="rotate(123.7500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:23" x1="100" y1="7" x2="100" y2="15" transform="rotate(129.3750 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:24" x1="100" y1="7" x2="100" y2="15" transform="rotate(135.0000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:25" x1="100" y1="7" x2="100" y2="15" transform="rotate(140.6250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:26" x1="100" y1="7" x2="100" y2="15" transform="rotate(146.2500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:27" x1="100" y1="7" x2="100" y2="15" transform="rotate(151.8750 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:28" x1="100" y1="7" x2="100" y2="15" transform="rotate(157.5000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:29" x1="100" y1="7" x2="100" y2="15" transform="rotate(163.1250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:30" x1="100" y1="7" x2="100" y2="15" transform="rotate(168.7500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:31" x1="100" y1="7" x2="100" y2="15" transform="rotate(174.3750 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:32" x1="100" y1="7" x2="100" y2="15" transform="rotate(180.0000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:33" x1="100" y1="7" x2="100" y2="15" transform="rotate(185.6250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:34" x1="100" y1="7" x2="100" y2="15" transform="rotate(191.2500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:35" x1="100" y1="7" x2="100" y2="15" transform="rotate(196.8750 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:36" x1="100" y1="7" x2="100" y2="15" transform="rotate(202.5000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:37" x1="100" y1="7" x2="100" y2="15" transform="rotate(208.1250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:38" x1="100" y1="7" x2="100" y2="15" transform="rotate(213.7500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:39" x1="100" y1="7" x2="100" y2="15" transform="rotate(219.3750 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:40" x1="100" y1="7" x2="100" y2="15" transform="rotate(225.0000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:41" x1="100" y1="7" x2="100" y2="15" transform="rotate(230.6250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:42" x1="100" y1="7" x2="100" y2="15" transform="rotate(236.2500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:43" x1="100" y1="7" x2="100" y2="15" transform="rotate(241.8750 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:44" x1="100" y1="7" x2="100" y2="15" transform="rotate(247.5000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:45" x1="100" y1="7" x2="100" y2="15" transform="rotate(253.1250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:46" x1="100" y1="7" x2="100" y2="15" transform="rotate(258.7500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:47" x1="100" y1="7" x2="100" y2="15" transform="rotate(264.3750 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:48" x1="100" y1="7" x2="100" y2="15" transform="rotate(270.0000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:49" x1="100" y1="7" x2="100" y2="15" transform="rotate(275.6250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:50" x1="100" y1="7" x2="100" y2="15" transform="rotate(281.2500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:51" x1="100" y1="7" x2="100" y2="15" transform="rotate(286.8750 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:52" x1="100" y1="7" x2="100" y2="15" transform="rotate(292.5000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:53" x1="100" y1="7" x2="100" y2="15" transform="rotate(298.1250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:54" x1="100" y1="7" x2="100" y2="15" transform="rotate(303.7500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:55" x1="100" y1="7" x2="100" y2="15" transform="rotate(309.3750 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:56" x1="100" y1="7" x2="100" y2="15" transform="rotate(315.0000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:57" x1="100" y1="7" x2="100" y2="15" transform="rotate(320.6250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:58" x1="100" y1="7" x2="100" y2="15" transform="rotate(326.2500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:59" x1="100" y1="7" x2="100" y2="15" transform="rotate(331.8750 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:60" x1="100" y1="7" x2="100" y2="15" transform="rotate(337.5000 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:61" x1="100" y1="7" x2="100" y2="15" transform="rotate(343.1250 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:62" x1="100" y1="7" x2="100" y2="15" transform="rotate(348.7500 100 100)"/>
+            <line class="orbit-tick" style="--tick-index:63" x1="100" y1="7" x2="100" y2="15" transform="rotate(354.3750 100 100)"/>
+            </g>
           </svg>
         </div>
         <div id="holdBlinkPrompt" hidden class="hold-blink-prompt" aria-live="polite">Hold still &amp; blink twice</div>
