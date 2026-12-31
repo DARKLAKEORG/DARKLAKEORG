@@ -337,6 +337,12 @@ button{touch-action:manipulation}
 </style>
 
 
+<style id="face-guide-centered-large-face">
+/* Keep the face concentric with the radial tick circle and enlarge it slightly. */
+.face-guide{padding:0!important;place-items:center!important;}
+.face-guide svg{display:block;width:auto!important;height:78%!important;max-width:72%!important;margin:0!important;}
+.face-guide .face-symbol{transform-box:view-box!important;transform-origin:100px 100px!important;}
+</style>
 </head>
 <body>
 <main>
@@ -372,7 +378,7 @@ button{touch-action:manipulation}
         <div id="cameraPlaceholder" class="camera-placeholder">Camera preview will appear here</div>
         <div class="face-guide" id="faceGuide" aria-hidden="true">
           <svg viewBox="0 0 200 200" role="img" aria-hidden="true">
-            <g class="face-symbol" transform="translate(35 35) scale(.65)">
+            <g class="face-symbol" transform="translate(100 100) scale(.88) translate(-100 -100)">
               <circle class="head" cx="100" cy="100" r="62"/>
               <path class="eye" d="M76 80V92"/>
               <path class="eye" d="M124 80V92"/>
