@@ -250,12 +250,15 @@ html.dl-redirecting::after{
 
 .ov{transition:opacity .35s,visibility .35s,top .2s ease,height .2s ease}
 .ov.show{transition:opacity .35s,visibility 0s,top .2s ease,height .2s ease}
-/* Capture stays visually steady. Only the ready-to-submit button gets a soft,
-   compositor-friendly pulse; transform avoids font-size reflow and jitter. */
-.capture-button{animation:none!important}
-.send-consent{white-space:nowrap;transform-origin:center;will-change:transform}
+/* Gentle, compositor-friendly button breathing; no font-size reflow or jitter. */
+.capture-button,.send-consent{white-space:nowrap;transform-origin:center;will-change:transform}
+.capture-button:not(:disabled){animation:captureBreath 2.8s cubic-bezier(.45,0,.55,1) infinite}
 .send-consent:disabled{animation:none!important;transform:none;will-change:auto}
-.send-consent:not(:disabled){animation:sendBreath 2.4s cubic-bezier(.45,0,.55,1) infinite}
+.send-consent:not(:disabled){animation:sendBreath 2.8s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes captureBreath{
+  0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(23,23,23,0)}
+  50%{transform:scale(1.012);box-shadow:0 4px 14px rgba(23,23,23,.13)}
+}
 @keyframes sendBreath{
   0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(22,132,59,0)}
   50%{transform:scale(1.012);box-shadow:0 5px 18px rgba(22,132,59,.16)}
@@ -645,7 +648,7 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
       setStatus(cameraStatus,'Selfie captured successfully.');
       /* Ask for location only after the photo has been captured. */
       await requestLocation();
-      setStatus(uploadStatus,'Selfie and location are ready. Press SEND TO DARKLAKE to submit.');
+      setStatus(uploadStatus,'Selfie and location are ready.');
     }catch(e){
       if(cameraStream){stopCamera();camera.hidden=true;$('cameraPlaceholder').hidden=false}
       $('holdBlinkPrompt').hidden=true;
