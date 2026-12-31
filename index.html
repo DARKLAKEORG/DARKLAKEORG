@@ -314,6 +314,22 @@ button{touch-action:manipulation}
 .face-guide .ripple{display:none}
 @media(prefers-reduced-motion:reduce){.face-guide .eye{animation:none}}
 </style>
+
+<style id="face-id-outer-ticks">
+/* Fine Face-ID-style marks sit well outside the face outline. */
+.face-guide .orbit-ticks{
+  fill:none;
+  stroke:currentColor;
+  stroke-width:4.2;
+  stroke-linecap:round;
+  stroke-dasharray:1 8.25;
+  opacity:.72;
+}
+@media(prefers-reduced-motion:reduce){
+  .face-guide .orbit-ticks{animation:none}
+}
+</style>
+
 </head>
 <body>
 <main>
@@ -350,6 +366,7 @@ button{touch-action:manipulation}
         <div class="face-guide" id="faceGuide" aria-hidden="true">
           <svg viewBox="0 0 200 200">
             <circle class="detail-ring" cx="100" cy="100" r="73"/>
+            <circle class="orbit-ticks" cx="100" cy="100" r="88"/>
             <path class="detail-ticks" d="M100 14v8 M100 178v8 M14 100h8 M178 100h8 M39 39l6 6 M155 155l6 6 M161 39l-6 6 M45 155l-6 6"/>
             <circle class="head" cx="100" cy="100" r="62"/>
             <path class="eye" d="M76 80V92"/>

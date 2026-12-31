@@ -762,6 +762,76 @@ html.dl-entering::after{
 @media(prefers-reduced-motion:reduce){#solutions .video-item{animation:none!important}}
 </style>
 
+
+<style id="stealth-color-cycle">
+.stealth-pill{
+  display:inline-block;
+  margin-top:14px;
+  padding:8px 16px;
+  font-family:var(--mono);
+  font-weight:900;
+  letter-spacing:.08em;
+  font-size:clamp(30px,5.8vw,46px);
+  line-height:1.15;
+  color:#0a1e3c;
+  text-shadow:none!important;
+  opacity:1!important;
+  animation:stealthColorCycle 5.2s ease-in-out infinite!important;
+}
+@keyframes stealthColorCycle{
+  0%,100%{color:#0a1e3c}
+  25%{color:#1769aa}
+  50%{color:#7651a8}
+  75%{color:#0b7b72}
+}
+.stealth-pill.flash{animation:stealthColorCycle 5.2s ease-in-out infinite!important}
+@media(prefers-reduced-motion:reduce){
+  .stealth-pill{animation:none!important;color:#1769aa!important;text-shadow:none!important}
+}
+</style>
+
+
+<style id="solutions-vertical-stack">
+#solutions .video-feed{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  overflow-y:visible!important;
+  overflow-x:visible!important;
+  gap:18px!important;
+  padding:5px!important;
+  scroll-snap-type:none!important;
+  overscroll-behavior:initial!important;
+}
+#solutions .video-item{
+  display:block!important;
+  position:relative!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  height:auto!important;
+  aspect-ratio:16/9!important;
+  min-height:0!important;
+  scroll-snap-align:none!important;
+  scroll-snap-stop:normal!important;
+}
+#solutions .video-item img,
+#solutions .video-item iframe{
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+}
+@media(max-width:600px){
+  #solutions .video-feed{gap:14px!important}
+}
+</style>
+
 </head>
 <body>
 
