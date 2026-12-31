@@ -314,34 +314,47 @@ button{touch-action:manipulation}
 
 
 <style id="face-id-radial-orbit">
-.face-guide svg{overflow:visible}
-.face-guide .face-symbol{transform-box:fill-box;transform-origin:center}
+/* Precisely concentric Face ID guide: face and 64 radial marks share (100,100). */
+.face-guide{
+  position:absolute!important;inset:0!important;z-index:2!important;
+  display:grid!important;place-items:center!important;
+  padding:0!important;margin:0!important;pointer-events:none!important;
+  opacity:1!important;
+}
+.face-guide svg{
+  display:block!important;position:relative!important;
+  width:min(88%,360px)!important;height:auto!important;
+  max-width:88%!important;max-height:88%!important;
+  margin:0!important;overflow:visible!important;
+}
+.face-guide .face-symbol{
+  transform-box:view-box!important;transform-origin:100px 100px!important;
+}
+.face-guide .orbit-ticks{
+  transform-box:view-box!important;transform-origin:100px 100px!important;
+}
 .face-guide .orbit-tick{
-  fill:none;
-  stroke:#aeb4bc;
-  stroke-width:2.8;
-  stroke-linecap:round;
-  opacity:.62;
-  animation:faceOrbitLight 5.12s linear infinite;
+  fill:none;stroke:#737d89;stroke-width:3.35;stroke-linecap:round;
+  opacity:.78;filter:none;
+  animation:faceOrbitSweep 5.12s linear infinite;
   animation-delay:calc(var(--tick-index) * -0.08s);
 }
-@keyframes faceOrbitLight{
-  0%,72%,100%{stroke:#aeb4bc;opacity:.62;stroke-width:2.8}
-  78%{stroke:#ffffff;opacity:1;stroke-width:3.5}
-  84%{stroke:#d8eaff;opacity:.98;stroke-width:3.2}
-  90%{stroke:#aeb4bc;opacity:.62;stroke-width:2.8}
+@keyframes faceOrbitSweep{
+  0%{
+    stroke:#f7fcff;opacity:1;stroke-width:4.35;
+    filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #27aaff) drop-shadow(0 0 10px #0784ff);
+  }
+  8%{
+    stroke:#168fff;opacity:1;stroke-width:4.1;
+    filter:drop-shadow(0 0 3px #159dff) drop-shadow(0 0 8px #087cff);
+  }
+  15%,100%{
+    stroke:#737d89;opacity:.78;stroke-width:3.35;filter:none;
+  }
 }
 @media(prefers-reduced-motion:reduce){
-  .face-guide .orbit-tick{animation:none;opacity:.7;stroke:#aeb4bc}
+  .face-guide .orbit-tick{animation:none;opacity:.78;stroke:#737d89;filter:none}
 }
-</style>
-
-
-<style id="face-guide-centered-large-face">
-/* Keep the face concentric with the radial tick circle and enlarge it slightly. */
-.face-guide{padding:0!important;place-items:center!important;}
-.face-guide svg{display:block;width:auto!important;height:78%!important;max-width:72%!important;margin:0!important;}
-.face-guide .face-symbol{transform-box:view-box!important;transform-origin:100px 100px!important;}
 </style>
 </head>
 <body>
@@ -378,7 +391,7 @@ button{touch-action:manipulation}
         <div id="cameraPlaceholder" class="camera-placeholder">Camera preview will appear here</div>
         <div class="face-guide" id="faceGuide" aria-hidden="true">
           <svg viewBox="0 0 200 200" role="img" aria-hidden="true">
-            <g class="face-symbol" transform="translate(100 100) scale(.88) translate(-100 -100)">
+            <g class="face-symbol" transform="translate(100 100) scale(1.12) translate(-100 -100)">
               <circle class="head" cx="100" cy="100" r="62"/>
               <path class="eye" d="M76 80V92"/>
               <path class="eye" d="M124 80V92"/>
