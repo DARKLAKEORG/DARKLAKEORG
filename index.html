@@ -250,11 +250,17 @@ html.dl-redirecting::after{
 
 .ov{transition:opacity .35s,visibility .35s,top .2s ease,height .2s ease}
 .ov.show{transition:opacity .35s,visibility 0s,top .2s ease,height .2s ease}
-.capture-button,.send-consent{animation:dlLabel 1.6s ease-in-out infinite}
-.capture-button:disabled,.send-consent:disabled{animation:none}
-.send-consent{white-space:nowrap}
+/* Capture stays visually steady. Only the ready-to-submit button gets a soft,
+   compositor-friendly pulse; transform avoids font-size reflow and jitter. */
+.capture-button{animation:none!important}
+.send-consent{white-space:nowrap;transform-origin:center;will-change:transform}
+.send-consent:disabled{animation:none!important;transform:none;will-change:auto}
+.send-consent:not(:disabled){animation:sendBreath 2.4s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes sendBreath{
+  0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(22,132,59,0)}
+  50%{transform:scale(1.012);box-shadow:0 5px 18px rgba(22,132,59,.16)}
+}
 .send-hint{font-size:clamp(12px,3.4vw,15px);font-weight:750;line-height:1.2;text-align:center;white-space:nowrap;letter-spacing:-.02em;margin-top:10px}
-@keyframes dlLabel{0%,100%{font-size:15px}50%{font-size:19px}}
 
 /* Safari / iOS refinements */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
