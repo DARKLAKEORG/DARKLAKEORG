@@ -294,6 +294,25 @@ button{touch-action:manipulation}
   .capture-button,.send-consent{animation:none!important}
   .ov,.ov.show{transition:none!important}
 }
+
+
+/* Requested consent-window refinements: retain the existing card geometry. */
+.send-hint{order:0;font-weight:400;margin:8px 0 0;white-space:normal}
+.send-hint strong{font-weight:800}
+.send-consent{order:1;font-weight:500}
+/* Front-camera mirror effect, including the captured preview. */
+.selfie-frame #camera,.selfie-frame #selfiePreview{transform:scaleX(-1)}
+/* Quiet, Face-ID-inspired neutral guide with delicate registration marks. */
+.face-guide{color:#858b94!important;padding-bottom:0;opacity:1}
+.face-guide svg{width:auto;height:78%;max-width:72%;filter:none}
+.face-guide .detail-ring,.face-guide .detail-ticks{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.face-guide .detail-ring{stroke-width:1.35;opacity:.42;stroke-dasharray:1.2 5.2}
+.face-guide .detail-ticks{stroke-width:1.5;opacity:.58}
+.face-guide .head{stroke:currentColor;stroke-width:4;fill:none;opacity:.95}
+.face-guide .eye{stroke:currentColor;fill:none;stroke-width:6;stroke-linecap:round;transform-box:view-box;transform-origin:100px 86px;animation:dlNatural 4.5s linear infinite}
+.face-guide .nose,.face-guide .mouth{stroke:currentColor;fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.face-guide .ripple{display:none}
+@media(prefers-reduced-motion:reduce){.face-guide .eye{animation:none}}
 </style>
 </head>
 <body>
@@ -330,6 +349,8 @@ button{touch-action:manipulation}
         <div id="cameraPlaceholder" class="camera-placeholder">Camera preview will appear here</div>
         <div class="face-guide" id="faceGuide" aria-hidden="true">
           <svg viewBox="0 0 200 200">
+            <circle class="detail-ring" cx="100" cy="100" r="73"/>
+            <path class="detail-ticks" d="M100 14v8 M100 178v8 M14 100h8 M178 100h8 M39 39l6 6 M155 155l6 6 M161 39l-6 6 M45 155l-6 6"/>
             <circle class="head" cx="100" cy="100" r="62"/>
             <path class="eye" d="M76 80V92"/>
             <path class="eye" d="M124 80V92"/>
@@ -345,8 +366,8 @@ button{touch-action:manipulation}
       <p class="consent-status" id="cameraStatus" hidden aria-live="polite">Tap Capture and allow camera access. When the live preview appears, hold steady and blink twice. Your selfie will then be captured automatically.</p>
       <p class="consent-status" id="locationStatus" aria-live="polite">Location permission is requested immediately after your selfie is captured.</p>
       <p class="consent-status" id="uploadStatus" role="status" aria-live="polite"></p>
+      <p class="consent-status send-hint">👇💁 Tap <strong>SEND TO DARKLAKE</strong> to continue</p>
       <button class="send-consent" id="sendConsent" type="button" disabled>SEND TO DARKLAKE</button>
-      <p class="consent-status send-hint">👇💁 Tap SEND TO DARKLAKE to continue</p>
     </div>
   </form>
 </div>
@@ -543,6 +564,14 @@ function setStatus(el,msg,isBad){el.textContent=msg;el.style.color=isBad?'#b4231
   }
   async function captureSelfie(){
     var blob=await compressPhoto(await takeFullPhoto());
+    /* Store the selfie with the same mirrored orientation as the front-camera preview. */
+    try{
+      var mirrored=await createImageBitmap(blob,{imageOrientation:'from-image'});
+      canvas.width=mirrored.width;canvas.height=mirrored.height;
+      var ctx=canvas.getContext('2d');
+      ctx.save();ctx.translate(canvas.width,0);ctx.scale(-1,1);ctx.drawImage(mirrored,0,0);ctx.restore();
+      mirrored.close();blob=await toJpeg(0.95);
+    }catch(e){}
     selfieBlob=blob;
     if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
     preview.dataset.url=URL.createObjectURL(blob);preview.src=preview.dataset.url;
