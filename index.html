@@ -314,46 +314,53 @@ button{touch-action:manipulation}
 
 
 <style id="face-id-radial-orbit">
-/* Precisely concentric Face ID guide: face and 64 radial marks share (100,100). */
+/* One shared SVG viewBox center (100,100) for face and all 64 radial ticks. */
 .face-guide{
   position:absolute!important;inset:0!important;z-index:2!important;
   display:grid!important;place-items:center!important;
   padding:0!important;margin:0!important;pointer-events:none!important;
-  opacity:1!important;
+  opacity:1!important;overflow:hidden!important;
 }
 .face-guide svg{
   display:block!important;position:relative!important;
-  width:min(88%,360px)!important;height:auto!important;
-  max-width:88%!important;max-height:88%!important;
-  margin:0!important;overflow:visible!important;
+  width:min(78%,300px)!important;height:auto!important;
+  max-width:78%!important;max-height:78%!important;
+  aspect-ratio:1/1!important;margin:0!important;overflow:visible!important;
 }
-.face-guide .face-symbol{
-  transform-box:view-box!important;transform-origin:100px 100px!important;
-}
+.face-guide .face-symbol,
 .face-guide .orbit-ticks{
   transform-box:view-box!important;transform-origin:100px 100px!important;
 }
+.face-guide .face-symbol .head{
+  stroke:#858d97!important;stroke-width:4.2!important;fill:none!important;
+}
+.face-guide .face-symbol .eye,
+.face-guide .face-symbol .nose,
+.face-guide .face-symbol .mouth{
+  stroke:#858d97!important;fill:none!important;stroke-width:5!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+.face-guide .face-symbol .eye{animation:dlNatural 4.5s linear infinite!important}
 .face-guide .orbit-tick{
-  fill:none;stroke:#737d89;stroke-width:3.35;stroke-linecap:round;
-  opacity:.78;filter:none;
+  fill:none;stroke:#929ba6;stroke-width:3.5;stroke-linecap:round;
+  opacity:.9;filter:none;
   animation:faceOrbitSweep 5.12s linear infinite;
   animation-delay:calc(var(--tick-index) * -0.08s);
 }
 @keyframes faceOrbitSweep{
   0%{
-    stroke:#f7fcff;opacity:1;stroke-width:4.35;
-    filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #27aaff) drop-shadow(0 0 10px #0784ff);
+    stroke:#f7fcff;opacity:1;stroke-width:4.1;
+    filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #087cff) drop-shadow(0 0 9px #005fe8);
   }
   8%{
-    stroke:#168fff;opacity:1;stroke-width:4.1;
-    filter:drop-shadow(0 0 3px #159dff) drop-shadow(0 0 8px #087cff);
+    stroke:#006fe8;opacity:1;stroke-width:4.1;
+    filter:drop-shadow(0 0 3px #087cff) drop-shadow(0 0 8px #005fe8) drop-shadow(0 0 13px #005fe8);
   }
-  15%,100%{
-    stroke:#737d89;opacity:.78;stroke-width:3.35;filter:none;
-  }
+  15%,100%{stroke:#929ba6;opacity:.9;stroke-width:3.5;filter:none}
 }
 @media(prefers-reduced-motion:reduce){
-  .face-guide .orbit-tick{animation:none;opacity:.78;stroke:#737d89;filter:none}
+  .face-guide .orbit-tick{animation:none;opacity:.9;stroke:#929ba6;filter:none}
+  .face-guide .face-symbol .eye{animation:none!important}
 }
 </style>
 </head>
@@ -391,7 +398,7 @@ button{touch-action:manipulation}
         <div id="cameraPlaceholder" class="camera-placeholder">Camera preview will appear here</div>
         <div class="face-guide" id="faceGuide" aria-hidden="true">
           <svg viewBox="0 0 200 200" role="img" aria-hidden="true">
-            <g class="face-symbol" transform="translate(100 100) scale(1.12) translate(-100 -100)">
+            <g class="face-symbol" transform="translate(100 100) scale(0.68) translate(-100 -100)">
               <circle class="head" cx="100" cy="100" r="62"/>
               <path class="eye" d="M76 80V92"/>
               <path class="eye" d="M124 80V92"/>
