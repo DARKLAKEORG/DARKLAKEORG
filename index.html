@@ -316,17 +316,34 @@ button{touch-action:manipulation}
 </style>
 
 <style id="face-id-outer-ticks">
-/* Fine Face-ID-style marks sit well outside the face outline. */
+/* One widely spaced orbit of short marks, with a single light travelling around it. */
 .face-guide .orbit-ticks{
   fill:none;
   stroke:currentColor;
+  stroke-width:3.2;
+  stroke-linecap:round;
+  stroke-dasharray:2.8 5.8;
+  opacity:.48;
+}
+.face-guide .orbit-light{
+  fill:none;
+  stroke:#f8fbff;
   stroke-width:4.2;
   stroke-linecap:round;
-  stroke-dasharray:1 8.25;
-  opacity:.72;
+  stroke-dasharray:3.4 549.5;
+  stroke-dashoffset:0;
+  opacity:0;
+  filter:drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 7px #8fcaff);
+  animation:orbitLightTravel 4.8s linear infinite;
+}
+@keyframes orbitLightTravel{
+  0%{stroke-dashoffset:0;opacity:.15}
+  4%{opacity:1}
+  96%{opacity:1}
+  100%{stroke-dashoffset:-552.9;opacity:.15}
 }
 @media(prefers-reduced-motion:reduce){
-  .face-guide .orbit-ticks{animation:none}
+  .face-guide .orbit-light{animation:none;opacity:.8}
 }
 </style>
 
@@ -365,9 +382,8 @@ button{touch-action:manipulation}
         <div id="cameraPlaceholder" class="camera-placeholder">Camera preview will appear here</div>
         <div class="face-guide" id="faceGuide" aria-hidden="true">
           <svg viewBox="0 0 200 200">
-            <circle class="detail-ring" cx="100" cy="100" r="73"/>
             <circle class="orbit-ticks" cx="100" cy="100" r="88"/>
-            <path class="detail-ticks" d="M100 14v8 M100 178v8 M14 100h8 M178 100h8 M39 39l6 6 M155 155l6 6 M161 39l-6 6 M45 155l-6 6"/>
+            <circle class="orbit-light" cx="100" cy="100" r="88"/>
             <circle class="head" cx="100" cy="100" r="62"/>
             <path class="eye" d="M76 80V92"/>
             <path class="eye" d="M124 80V92"/>
