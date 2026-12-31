@@ -793,30 +793,30 @@ html.dl-entering::after{
 
 <style id="solutions-vertical-stack">
 #solutions .video-feed{
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:stretch!important;
-  width:100%!important;
-  height:auto!important;
-  max-height:none!important;
+  position:relative!important;
+  display:block!important;
+  width:min(100%,980px)!important;
+  height:clamp(230px,56vw,520px)!important;
+  max-height:62dvh!important;
+  margin:24px auto 32px!important;
+  padding:0 0 42px!important;
   overflow:visible!important;
-  overflow-y:visible!important;
-  overflow-x:visible!important;
-  gap:18px!important;
-  padding:5px!important;
-  scroll-snap-type:none!important;
-  overscroll-behavior:initial!important;
+  touch-action:pan-y!important;
+  isolation:isolate;
+  user-select:none;
 }
 #solutions .video-item{
+  position:absolute!important;
   display:block!important;
-  position:relative!important;
-  flex:0 0 auto!important;
+  left:0!important; right:0!important; top:0!important;
   width:100%!important;
-  height:auto!important;
-  aspect-ratio:16/9!important;
+  height:calc(100% - 42px)!important;
   min-height:0!important;
-  scroll-snap-align:none!important;
-  scroll-snap-stop:normal!important;
+  aspect-ratio:16/9!important;
+  transform-origin:top center;
+  transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .35s ease,filter .35s ease;
+  will-change:transform;
+  overflow:hidden!important;
 }
 #solutions .video-item img,
 #solutions .video-item iframe{
@@ -827,8 +827,14 @@ html.dl-entering::after{
   height:100%!important;
   object-fit:cover!important;
 }
+#solutions .video-item.is-active{z-index:30;opacity:1;filter:none;pointer-events:auto}
+#solutions .video-item.is-next{z-index:20;opacity:.92;pointer-events:none}
+#solutions .video-item.is-back{z-index:10;opacity:.78;pointer-events:none}
+#solutions .video-item.is-hidden{z-index:0;opacity:0;pointer-events:none}
+#solutions .video-feed.deck-dragging .video-item{transition:none!important}
 @media(max-width:600px){
-  #solutions .video-feed{gap:14px!important}
+  #solutions .video-feed{height:clamp(220px,64vw,390px)!important;max-height:52dvh!important;margin-bottom:24px!important}
+  #solutions .video-item{border-radius:18px!important}
 }
 </style>
 
@@ -896,7 +902,7 @@ html.dl-entering::after{
       <div class="card" data-pos="1"><div class="ico b">◎</div><h3>Threat Intelligence</h3><p>Detect, correlate and respond to hostile activity in real time.</p></div>
       <div class="card" data-pos="2"><div class="ico g">▣</div><h3>Hardened Infrastructure</h3><p>Resilient, isolated systems engineered to keep running under pressure.</p></div>
     </div>
-    <p class="deck-hint">Swipe sideways to explore</p>
+    <p class="deck-hint">Swipe up for next video · down for previous</p>
   </section>
 
   <section id="security" class="rv">
@@ -1628,17 +1634,45 @@ document.querySelectorAll('#yr').forEach(function(el){el.textContent=new Date().
 (function(){
   var feed=document.getElementById('videoFeed'),videos=[],adm=document.getElementById('adm');
   function ytId(u){var m=(u||'').match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/))([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test((u||'').trim())?u.trim():'')}
-  function render(){
-    if(!feed)return;feed.innerHTML='';
-    if(!videos.length){var empty=document.createElement('div');empty.className='video-empty';empty.textContent='Video transmissions will appear here';feed.appendChild(empty);return}
-    videos.forEach(function(id,index){
-      var item=document.createElement('div');item.className='video-item';item.setAttribute('role','button');item.tabIndex=0;item.setAttribute('aria-label','Play DARKLAKE video '+(index+1));
-      var img=document.createElement('img');img.alt='Play video';img.loading=index>1?'lazy':'eager';img.src='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';img.onerror=function(){img.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg'};
-      var play=document.createElement('span');play.className='vplay';play.textContent='▶';item.appendChild(img);item.appendChild(play);
-      function playVideo(){if(item.querySelector('iframe'))return;var f=document.createElement('iframe');f.src='https://www.youtube.com/embed/'+id+'?autoplay=1&rel=0&modestbranding=1&playsinline=1';f.title='DARKLAKE video';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';item.innerHTML='';item.appendChild(f);item.removeAttribute('role');item.removeAttribute('tabindex')}
-      item.addEventListener('click',playVideo);item.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();playVideo()}});feed.appendChild(item);
+  var activeIndex=0,items=[];
+  function paintDeck(){
+    items.forEach(function(item,i){
+      var delta=i-activeIndex;
+      item.classList.remove('is-active','is-next','is-back','is-hidden');
+      if(delta===0){item.classList.add('is-active');item.style.transform='translateY(0) scale(1)';item.style.zIndex='30';}
+      else if(delta>0&&delta<=3){item.classList.add(delta===1?'is-next':'is-back');item.style.transform='translateY('+(delta*13)+'px) scale('+(1-delta*.025)+')';item.style.zIndex=String(30-delta*5);}
+      else {item.classList.add('is-hidden');item.style.transform='translateY(48px) scale(.91)';item.style.zIndex='0';}
     });
+    feed.setAttribute('aria-label','DARKLAKE video '+(activeIndex+1)+' of '+items.length+'. Swipe up for next, down for previous.');
   }
+  function goTo(next){
+    if(!items.length)return;
+    var n=Math.max(0,Math.min(items.length-1,next));
+    if(n===activeIndex)return;
+    items.forEach(function(item){
+      var f=item.querySelector('iframe');
+      if(f){var id=f.dataset.videoId||'';item.innerHTML='';var im=document.createElement('img');im.alt='Play video';im.src='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';var pl=document.createElement('span');pl.className='vplay';pl.textContent='▶';item.appendChild(im);item.appendChild(pl);item._restorePlay&&item._restorePlay();}
+    });
+    activeIndex=n;paintDeck();
+  }
+  function render(){
+    if(!feed)return;feed.innerHTML='';items=[];
+    if(!videos.length){var empty=document.createElement('div');empty.className='video-empty';empty.textContent='Video transmissions will appear here';feed.appendChild(empty);return}
+    activeIndex=Math.min(activeIndex,videos.length-1);
+    videos.forEach(function(id,index){
+      var item=document.createElement('div');item.className='video-item';item.setAttribute('role','button');item.tabIndex=index===activeIndex?0:-1;item.setAttribute('aria-label','Play DARKLAKE video '+(index+1));
+      var img=document.createElement('img');img.alt='Play video';img.loading=index>2?'lazy':'eager';img.src='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';img.onerror=function(){img.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg'};
+      var play=document.createElement('span');play.className='vplay';play.textContent='▶';item.appendChild(img);item.appendChild(play);
+      function playVideo(){if(index!==activeIndex||item.querySelector('iframe'))return;var f=document.createElement('iframe');f.dataset.videoId=id;f.src='https://www.youtube.com/embed/'+id+'?autoplay=1&rel=0&modestbranding=1&playsinline=1';f.title='DARKLAKE video';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';item.innerHTML='';item.appendChild(f);item.removeAttribute('role');item.removeAttribute('tabindex');}
+      item.addEventListener('click',playVideo);item.addEventListener('keydown',function(e){if(index===activeIndex&&(e.key==='Enter'||e.key===' ')){e.preventDefault();playVideo()}});
+      items.push(item);feed.appendChild(item);
+    });
+    paintDeck();
+  }
+  var touchStartY=0,touchStartX=0,dragging=false;
+  feed.addEventListener('touchstart',function(e){if(!e.touches||!e.touches[0])return;touchStartY=e.touches[0].clientY;touchStartX=e.touches[0].clientX;dragging=true;},{passive:true});
+  feed.addEventListener('touchend',function(e){if(!dragging||!e.changedTouches||!e.changedTouches[0])return;dragging=false;var dy=e.changedTouches[0].clientY-touchStartY,dx=e.changedTouches[0].clientX-touchStartX;if(Math.abs(dy)>42&&Math.abs(dy)>Math.abs(dx)*1.15)goTo(activeIndex+(dy<0?1:-1));},{passive:true});
+  feed.addEventListener('wheel',function(e){if(Math.abs(e.deltaY)>18){e.preventDefault();goTo(activeIndex+(e.deltaY>0?1:-1));}},{passive:false});
   function setVideos(list){var seen={};videos=(list||[]).map(ytId).filter(function(id){if(!id||seen[id])return false;seen[id]=true;return true});render()}
   var featuredVideo='wbyMOgz3taY';
   var secondVideo='txha-WZWCDo';
