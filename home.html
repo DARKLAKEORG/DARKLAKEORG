@@ -735,17 +735,18 @@ img, video, iframe { max-width: 100%; }
     <style>
 
 #poiSliderRoot,#poiSliderRoot *,#poiSliderDialog,#poiSliderDialog *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,sans-serif;letter-spacing:normal;text-transform:none}
-#poiSliderRoot{position:relative;width:100%;overflow:hidden;color:#0a0a0a;background:radial-gradient(rgba(20,30,55,.16) 1.2px,transparent 1.6px) 0 0/10px 10px,linear-gradient(180deg,var(--c2),var(--c3))}
-#poiSliderRoot .stage{position:absolute;top:0;left:50%;width:540px;height:800px;transform-origin:top center;user-select:none;-webkit-user-select:none}
-#poiSliderRoot h2{position:absolute;top:24px;width:100%;text-align:center;font-size:42px;line-height:45px;letter-spacing:-1.4px;font-weight:650;color:#0a0a0a}
-#poiSliderRoot h2 span{display:block;color:#696867}
-#poiSliderRoot .card{position:absolute;left:56px;top:160px;width:428px;height:512px;border-radius:64px;background:linear-gradient(160deg,#dbdad9,#c6c5c4);border:1.5px solid #ffffff80;cursor:pointer;touch-action:pan-y;will-change:transform;backface-visibility:hidden}
+#poiSliderRoot{position:relative;width:100%;overflow:hidden;color:var(--text);background:transparent}
+#poiSliderRoot .stage{position:absolute;top:0;left:50%;width:540px;height:730px;transform-origin:top center;user-select:none;-webkit-user-select:none}
+#poiSliderRoot h2{position:absolute;top:10px;width:100%;text-align:center;font-size:42px;line-height:45px;letter-spacing:-1.4px;font-weight:650;color:var(--text)}
+#poiSliderRoot .card{position:absolute;left:56px;top:105px;width:428px;height:512px;border-radius:64px;background:linear-gradient(160deg,#dbdad9,#c6c5c4);border:1.5px solid #ffffff80;cursor:grab;touch-action:pan-y;will-change:transform;backface-visibility:hidden}
+#poiSliderRoot .card:active{cursor:grabbing}
+#poiSliderRoot .cards{position:absolute;inset:0;touch-action:pan-y}
 #poiSliderRoot .meta{position:absolute;top:37px;left:41px;right:41px;display:flex;justify-content:space-between;font-size:18px;font-weight:600}
 #poiSliderRoot .meta em{font-style:normal;color:#6c6b6a}
 #poiSliderRoot .art{position:absolute;left:21px;top:106px;width:383px;height:288px;border-radius:48px;background-size:cover;background-position:center}
 #poiSliderRoot .name{position:absolute;left:41px;top:445px;font-size:23px;font-weight:500;display:flex;align-items:center;gap:11px}
 #poiSliderRoot .name i{width:17px;height:17px;border-radius:9px;background:#fb4500}
-#poiSliderRoot .nav{position:absolute;left:145px;top:721px;width:250px;height:62px;border-radius:31px;background:#fb4500;display:flex;align-items:center;justify-content:space-between;padding:0 6px;color:#fff;font-size:21px}
+#poiSliderRoot .nav{position:absolute;left:145px;top:650px;width:250px;height:62px;border-radius:31px;background:#fb4500;display:flex;align-items:center;justify-content:space-between;padding:0 6px;color:#fff;font-size:21px}
 #poiSliderRoot .nav button{width:67px;height:50px;border:0;border-radius:25px;background:#fff;color:#fb4500;cursor:pointer}
 #poiSliderRoot .nav button:disabled{opacity:.4}
 #poiSliderRoot .nav svg{display:block}
@@ -776,9 +777,9 @@ img, video, iframe { max-width: 100%; }
 #poiSliderDialog .thumbs{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:4px}
 #poiSliderDialog .thumbs button{flex:0 0 96px;height:54px;border:3px solid transparent;border-radius:10px;background:#ddd center/cover;cursor:pointer}
 #poiSliderDialog .thumbs button[aria-pressed=true]{border-color:#fb4500}
-#solutions{background:radial-gradient(#0000001c 1.2px,#0000 1.6px) 0 0/10px 10px,#b4b2b1!important;min-height:0!important;padding-bottom:18px!important}
+#solutions{background:radial-gradient(rgba(20,30,55,.13) 1.2px,transparent 1.6px) 0 0/10px 10px,linear-gradient(180deg,var(--c2),var(--c3))!important;min-height:0!important;padding-bottom:18px!important}
 #solutions>h2,#solutions>.sub{color:var(--text,#111)}
-#poiSliderRoot{margin-top:0}
+#poiSliderRoot{margin-top:2px}
 #poiSliderDialog .media-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
 #poiSliderDialog .media-nav button{width:46px;height:38px;border:0;border-radius:22px;background:#fb4500;color:white;font-size:22px;cursor:pointer}
 #poiSliderDialog .media-nav button:disabled{opacity:.35}
@@ -791,15 +792,10 @@ img, video, iframe { max-width: 100%; }
 
 /* Dark theme: convert the entire POI/Solutions canvas to a dark dotted surface. */
 [data-theme="dark"] #solutions{
-  /* Match the navy-to-indigo gradient used by the surrounding dark pages. */
-  background:linear-gradient(180deg,var(--c2),var(--c3))!important;
+  background:radial-gradient(rgba(255,255,255,.20) 1.2px,transparent 1.6px) 0 0/10px 10px,linear-gradient(180deg,var(--c2),var(--c3))!important;
   color:#f5f5f7;
 }
-[data-theme="dark"] #poiSliderRoot{
-  color:#f5f5f7;
-  /* Keep the dotted texture, invert only the dots, and retain the page gradient. */
-  background:radial-gradient(rgba(255,255,255,.34) 1.2px,transparent 1.6px) 0 0/10px 10px,linear-gradient(180deg,var(--c2),var(--c3))!important;
-}
+[data-theme="dark"] #poiSliderRoot{color:#f5f5f7;background:transparent!important}
 [data-theme="dark"] #poiSliderRoot h2{color:#f5f5f7}
 [data-theme="dark"] #poiSliderRoot h2 span{color:#a7a7ad}
 [data-theme="dark"] #poiSliderRoot .card{
@@ -828,7 +824,7 @@ img, video, iframe { max-width: 100%; }
     </style>
     <div id="poiSliderRoot" tabindex="0">
   <div class="stage">
-    <h2>Person Of Interest<span>Tap a card.</span></h2>
+    <h2>Person Of Interest</h2>
     <div class="cards"></div>
     <div class="nav"><button class="prev" aria-label="Previous"></button><div class="count"><b class="num">01</b> <span></span></div><button class="next" aria-label="Next"></button></div>
   </div>
@@ -864,22 +860,22 @@ function build(){
  q('.count span').textContent='/ '+two(ITEMS.length);
 }
 build();
-const ease=t=>1-Math.pow(1-t,4),SPEED=480;let pos=0,target=0,anim=null,drag=null,scale=1,last=performance.now();
+const ease=t=>1-Math.pow(1-t,3);let pos=0,target=0,anim=null,drag=null,scale=1,last=performance.now();
 let auto=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-function go(i){target=Math.max(0,Math.min(ITEMS.length,i));anim={from:pos,start:performance.now()}}
+function go(i,duration){target=Math.max(0,Math.min(ITEMS.length,i));const distance=Math.abs(target-pos);const ms=duration??Math.max(180,Math.min(620,220+distance*150));anim={from:pos,start:performance.now(),duration:ms}}
 function tick(now){
- if(auto&&!dlg.open&&now-last>2100){last=now;go((target+1)%Math.max(1,ITEMS.length))}
- if(anim){const t=Math.max(0,Math.min(1,(now-anim.start)/SPEED));pos=anim.from+(target-anim.from)*ease(t);if(t===1)anim=null}
+ if(auto&&!dlg.open&&now-last>2100){last=now;go((target+1)%Math.max(1,ITEMS.length),520)}
+ if(anim){const t=Math.max(0,Math.min(1,(now-anim.start)/anim.duration));pos=anim.from+(target-anim.from)*ease(t);if(t===1)anim=null}
  cards.forEach((c,i)=>{const d=i-pos,a=Math.max(-1.5,Math.min(1.5,d));c.style.transform=`translate3d(${d*444}px,${Math.abs(a)*24}px,0) rotate(${a*6}deg)`;c.style.visibility=Math.abs(d)<3?'visible':'hidden'});
  q('.num').textContent=two(Math.round(Math.max(0,Math.min(ITEMS.length-1,pos)))+1);q('.prev').disabled=target===0;q('.next').disabled=target>=ITEMS.length;requestAnimationFrame(tick)
 }
-new ResizeObserver(()=>{scale=Math.min(1,root.clientWidth/540);q('.stage').style.transform=`translateX(-50%) scale(${scale})`;root.style.height=800*scale+'px'}).observe(root);
+new ResizeObserver(()=>{scale=Math.min(1,root.clientWidth/540);q('.stage').style.transform=`translateX(-50%) scale(${scale})`;root.style.height=730*scale+'px'}).observe(root);
 const step=n=>{auto=false;go(target+n)};q('.prev').onclick=()=>step(-1);q('.next').onclick=()=>step(1);
 root.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
-const box=q('.cards');box.onpointerdown=e=>{const c=e.target.closest('.card');if(!c)return;auto=false;anim=null;drag={x:e.clientX,y:e.clientY,p:pos,card:+c.dataset.i,moved:false,t:performance.now()};box.setPointerCapture(e.pointerId)};
-box.onpointermove=e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8)drag.moved=true;if(drag.moved)pos=drag.p-(e.clientX-drag.x)/scale/444};
-const end=cancel=>{if(!drag)return;const {card,moved,t}=drag,d=pos-Math.round(pos),flick=performance.now()-t<250&&Math.abs(d)>.04;drag=null;if(!moved&&!cancel){go(card);setTimeout(()=>open(card),0)}else go(flick||Math.abs(d)>.15?Math.round(pos)+Math.sign(d):Math.round(pos))};
-box.onpointerup=()=>end(false);box.onpointercancel=()=>end(true);
+const box=q('.cards');box.onpointerdown=e=>{const c=e.target.closest('.card');if(!c)return;auto=false;anim=null;drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastT:performance.now(),vx:0,p:pos,card:+c.dataset.i,moved:false};box.setPointerCapture(e.pointerId)};
+box.onpointermove=e=>{if(!drag)return;const now=performance.now(),dt=Math.max(1,now-drag.lastT),dx=e.clientX-drag.lastX;drag.vx=(-dx/scale/444)/dt;drag.lastX=e.clientX;drag.lastT=now;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>7)drag.moved=true;if(drag.moved)pos=drag.p-(e.clientX-drag.x)/scale/444};
+const end=cancel=>{if(!drag)return;const {card,moved,vx}=drag;drag=null;if(!moved&&!cancel){go(card,300);setTimeout(()=>open(card),0);return}if(cancel){go(Math.round(pos),300);return}const projected=pos+Math.max(-2.4,Math.min(2.4,vx*260));let destination;if(Math.abs(vx)>.0018)destination=Math.round(projected);else destination=Math.round(pos);destination=Math.max(0,Math.min(ITEMS.length,destination));const speed=Math.abs(vx);const duration=Math.max(170,Math.min(650,480-speed*90000));go(destination,duration)};
+box.onpointerup=()=>end(false);box.onpointercancel=()=>end(true);box.onlostpointercapture=()=>{if(drag)end(true)};
 const ytIds=u=>[...asArray(u).join(' ').matchAll(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/g)].map(m=>m[1]);
 const fileUrl=f=>typeof f==='string'?f:(f instanceof Blob?URL.createObjectURL(f):'');
 function mediaNav(count,index,change){return count>1?`<div class="media-nav"><button type="button" data-dir="-1" aria-label="Previous">‹</button><span>${index+1} / ${count}</span><button type="button" data-dir="1" aria-label="Next">›</button></div>`:''}
