@@ -731,7 +731,7 @@ img, video, iframe { max-width: 100%; }
   <section id="solutions" class="rv">
     <h2>Solutions</h2>
     <p class="sub">Engineering beyond conventional boundaries.</p>
-    <!-- Person Of Interest slider (added; existing page content retained) -->
+    <!-- Person Of Interest slider -->
     <style>
 
 #poiSliderRoot,#poiSliderRoot *,#poiSliderDialog,#poiSliderDialog *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,sans-serif;letter-spacing:normal;text-transform:none}
@@ -776,6 +776,18 @@ img, video, iframe { max-width: 100%; }
 #poiSliderDialog .thumbs{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:4px}
 #poiSliderDialog .thumbs button{flex:0 0 96px;height:54px;border:3px solid transparent;border-radius:10px;background:#ddd center/cover;cursor:pointer}
 #poiSliderDialog .thumbs button[aria-pressed=true]{border-color:#fb4500}
+#solutions{background:radial-gradient(#0000001c 1.2px,#0000 1.6px) 0 0/10px 10px,#b4b2b1!important;min-height:0!important;padding-bottom:18px!important}
+#solutions>h2,#solutions>.sub{color:var(--text,#111)}
+#poiSliderRoot{margin-top:0}
+#poiSliderDialog .media-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+#poiSliderDialog .media-nav button{width:46px;height:38px;border:0;border-radius:22px;background:#fb4500;color:white;font-size:22px;cursor:pointer}
+#poiSliderDialog .media-nav button:disabled{opacity:.35}
+#poiSliderDialog .media-nav span{font-size:13px;color:#666}
+#poiSliderDialog .media-frame{display:block;width:100%;border:0;border-radius:12px}
+#poiSliderDialog .photo-view{display:block;width:100%;max-height:360px;object-fit:contain;border-radius:12px;background:#eee}
+#poiSliderDialog .contact-list{display:grid;gap:8px}
+#poiSliderDialog .contact-list a{margin:0}
+#poiSliderDialog .add-more{margin:12px 0 0}
 
     </style>
     <div id="poiSliderRoot" tabindex="0">
@@ -787,211 +799,93 @@ img, video, iframe { max-width: 100%; }
 </div>
 <dialog id="poiSliderDialog"></dialog>
     <script>
-
 (()=>{
-/* ===== EDIT YOUR SLIDES HERE (one block per slide) ===== */
 const ITEMS=[
- {name:'Person One', code:'52928', photo:'', cover:'',
-  youtube:'https://youtu.be/wbyMOgz3taY', audio:'', phone:'+8801000000000', email:'one@example.com', location:'Dhaka, Bangladesh'},
- {name:'Person Two', code:'22109', photo:'', cover:'',
-  youtube:'https://youtu.be/txha-WZWCDo', audio:'', phone:'+8801000000000', email:'two@example.com', location:'Chattogram, Bangladesh'},
- {name:'Person Three', code:'50984', photo:'', cover:'',
-  youtube:'', audio:'', phone:'+8801000000000', email:'three@example.com', location:'Sylhet, Bangladesh'}
+ {name:'Person One',photo:'',cover:'',youtube:['https://youtu.be/wbyMOgz3taY'],audio:[],photos:[],phones:['+8801000000000'],emails:['one@example.com'],location:'Dhaka, Bangladesh'},
+ {name:'Person Two',photo:'',cover:'',youtube:['https://youtu.be/txha-WZWCDo'],audio:[],photos:[],phones:['+8801000000000'],emails:['two@example.com'],location:'Chattogram, Bangladesh'},
+ {name:'Person Three',photo:'',cover:'',youtube:[],audio:[],photos:[],phones:['+8801000000000'],emails:['three@example.com'],location:'Sylhet, Bangladesh'}
 ];
-/* photo/cover: image URL. youtube: any YouTube link. audio: URL of your mp3. location: address or "lat,lng" */
-
-const root=document.getElementById('poiSliderRoot'), dlg=document.getElementById('poiSliderDialog'), q=s=>root.querySelector(s);
+const root=document.getElementById('poiSliderRoot'),dlg=document.getElementById('poiSliderDialog'),q=s=>root.querySelector(s);
 const two=n=>String(n).padStart(2,'0');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const color=i=>`linear-gradient(145deg,hsl(${(i*67+150)%360} 55% 70%),hsl(${(i*67+200)%360} 45% 28%))`;
 const bg=(el,url,i)=>el.style.background=url?`url("${url}") center/cover`:color(i);
 const dots=x=>'<svg viewBox="0 0 67 50" width="67" height="50" fill="currentColor">'+x.map((v,i)=>`<circle cx="${v}" cy="${[13,18.7,24.5,30,35.7][i]}" r="2.3"/>`).join('')+'</svg>';
-q('.prev').innerHTML=dots([39,33.5,28,33.5,39]);
-q('.next').innerHTML=dots([27,33,38.7,33,27]);
-
-const esc=v=>String(v||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let cards=[];
-const newCode=()=>String(10000+Math.floor(Math.random()*90000));
-/* a slide with no saved number gets one, remembered in this browser */
-function codeOf(it){
-  if(it.code)return esc(it.code);
-  const k='tc-code-'+(it.key??it.name);
-  try{it.code=localStorage.getItem(k)}catch(e){}
-  if(!it.code){it.code=newCode();try{localStorage.setItem(k,it.code)}catch(e){}}
-  return esc(it.code);
-}
+q('.prev').innerHTML=dots([39,33.5,28,33.5,39]);q('.next').innerHTML=dots([27,33,38.7,33,27]);
+const asArray=v=>Array.isArray(v)?v:(v?[v]:[]);
+const normalize=it=>{it.youtube=asArray(it.youtube);it.audio=asArray(it.audio);it.photos=asArray(it.photos);it.phones=asArray(it.phones??it.phone);it.emails=asArray(it.emails??it.email);return it};
+ITEMS.forEach(normalize);
+let cards=[],codes=[];
+const newCode=used=>{let n;do{n=String(100000+Math.floor(Math.random()*900000))}while(used.has(n));used.add(n);return n};
+function refreshCodes(){const used=new Set();codes=ITEMS.map(()=>newCode(used));}
+refreshCodes();
+function codeOf(i){return codes[i]||'------'};
 function build(){
-  const box=q('.cards'); box.innerHTML='';
-  cards=ITEMS.map((it,i)=>{
-    const el=document.createElement('article');
-    el.className='card';
-    el.innerHTML=`<div class="meta">POI-${i+1}<em>${codeOf(it)}</em></div><div class="art"></div><div class="name"><i></i>${esc(it.name)}</div>`;
-    bg(el.querySelector('.art'),it.cover,i); return el;
-  });
-  const add=document.createElement('article');
-  add.className='card add'; add.innerHTML='<i>+</i>Add more'; cards.push(add);
-  cards.forEach((el,i)=>{
-    el.tabIndex=0; el.dataset.i=i;
-    el.onkeydown=e=>{if(e.key==='Enter')open(i)};
-    box.appendChild(el);
-  });
-  q('.count span').textContent='/ '+two(ITEMS.length);
+ const box=q('.cards');box.innerHTML='';
+ cards=ITEMS.map((it,i)=>{const el=document.createElement('article');el.className='card';el.innerHTML=`<div class="meta">POI-${i+1}<em>${codeOf(i)}</em></div><div class="art"></div><div class="name"><i></i>${esc(it.name||`Person ${i+1}`)}</div>`;bg(el.querySelector('.art'),it.cover,i);return el});
+ const add=document.createElement('article');add.className='card add';add.innerHTML='<i>+</i>Add more';cards.push(add);
+ cards.forEach((el,i)=>{el.tabIndex=0;el.dataset.i=i;el.onkeydown=e=>{if(e.key==='Enter')open(i)};box.appendChild(el)});
+ q('.count span').textContent='/ '+two(ITEMS.length);
 }
 build();
-
-const ease=t=>1-Math.pow(1-t,4);   // instant start, soft landing
-const SPEED=480;                   // ms per slide; lower = faster
-let pos=0,target=0,anim=null,drag=null,scale=1,last=performance.now();
+const ease=t=>1-Math.pow(1-t,4),SPEED=480;let pos=0,target=0,anim=null,drag=null,scale=1,last=performance.now();
 let auto=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 function go(i){target=Math.max(0,Math.min(ITEMS.length,i));anim={from:pos,start:performance.now()}}
 function tick(now){
-  if(auto&&!dlg.open&&now-last>2700){last=now;go((target+1)%ITEMS.length)}
-  if(anim){
-    const t=Math.max(0,Math.min(1,(now-anim.start)/SPEED));
-    pos=anim.from+(target-anim.from)*ease(t);
-    if(t===1)anim=null;
-  }
-  cards.forEach((c,i)=>{
-    const d=i-pos,a=Math.max(-1.5,Math.min(1.5,d));
-    c.style.transform=`translate3d(${d*444}px,${Math.abs(a)*24}px,0) rotate(${a*6}deg)`;
-    c.style.visibility=Math.abs(d)<3?'visible':'hidden';
-  });
-  q('.num').textContent=two(Math.round(Math.max(0,Math.min(ITEMS.length-1,pos)))+1);
-  q('.prev').disabled=target===0; q('.next').disabled=target===ITEMS.length;
-  requestAnimationFrame(tick);
+ if(auto&&!dlg.open&&now-last>2100){last=now;go((target+1)%Math.max(1,ITEMS.length))}
+ if(anim){const t=Math.max(0,Math.min(1,(now-anim.start)/SPEED));pos=anim.from+(target-anim.from)*ease(t);if(t===1)anim=null}
+ cards.forEach((c,i)=>{const d=i-pos,a=Math.max(-1.5,Math.min(1.5,d));c.style.transform=`translate3d(${d*444}px,${Math.abs(a)*24}px,0) rotate(${a*6}deg)`;c.style.visibility=Math.abs(d)<3?'visible':'hidden'});
+ q('.num').textContent=two(Math.round(Math.max(0,Math.min(ITEMS.length-1,pos)))+1);q('.prev').disabled=target===0;q('.next').disabled=target>=ITEMS.length;requestAnimationFrame(tick)
 }
-
-new ResizeObserver(()=>{
-  scale=Math.min(1,root.clientWidth/540);
-  q('.stage').style.transform=`translateX(-50%) scale(${scale})`;
-  root.style.height=800*scale+'px';
-}).observe(root);
-
-const step=n=>{auto=false;go(target+n)};
-q('.prev').onclick=()=>step(-1); q('.next').onclick=()=>step(1);
+new ResizeObserver(()=>{scale=Math.min(1,root.clientWidth/540);q('.stage').style.transform=`translateX(-50%) scale(${scale})`;root.style.height=800*scale+'px'}).observe(root);
+const step=n=>{auto=false;go(target+n)};q('.prev').onclick=()=>step(-1);q('.next').onclick=()=>step(1);
 root.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
-
-/* tap = popup, swipe = slide */
-const box=q('.cards');
-box.onpointerdown=e=>{
-  const c=e.target.closest('.card'); if(!c)return;
-  auto=false;anim=null;drag={x:e.clientX,y:e.clientY,p:pos,i:Math.round(pos),card:+c.dataset.i,moved:false,t:performance.now()};
-  box.setPointerCapture(e.pointerId);
-};
-box.onpointermove=e=>{
-  if(!drag)return;
-  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8)drag.moved=true;
-  if(drag.moved)pos=drag.p-(e.clientX-drag.x)/scale/444;
-};
-const end=cancel=>{
-  if(!drag)return;
-  const {i,card,moved,t}=drag,d=pos-i,flick=performance.now()-t<250&&Math.abs(d)>.04; drag=null;
-  if(!moved&&!cancel){go(card,true);setTimeout(()=>open(card),0)}
-  else go(flick||Math.abs(d)>.15?i+Math.sign(d):i);
-};
-box.onpointerup=()=>end(false); box.onpointercancel=()=>end(true);
-
-/* ===== POPUP ===== */
-/* accepts one link, a list ['a','b'], or links separated by spaces or commas */
-const ytIds=u=>[...[].concat(u||'').join(' ').matchAll(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/g)].map(m=>m[1]);
+const box=q('.cards');box.onpointerdown=e=>{const c=e.target.closest('.card');if(!c)return;auto=false;anim=null;drag={x:e.clientX,y:e.clientY,p:pos,card:+c.dataset.i,moved:false,t:performance.now()};box.setPointerCapture(e.pointerId)};
+box.onpointermove=e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8)drag.moved=true;if(drag.moved)pos=drag.p-(e.clientX-drag.x)/scale/444};
+const end=cancel=>{if(!drag)return;const {card,moved,t}=drag,d=pos-Math.round(pos),flick=performance.now()-t<250&&Math.abs(d)>.04;drag=null;if(!moved&&!cancel){go(card);setTimeout(()=>open(card),0)}else go(flick||Math.abs(d)>.15?Math.round(pos)+Math.sign(d):Math.round(pos))};
+box.onpointerup=()=>end(false);box.onpointercancel=()=>end(true);
+const ytIds=u=>[...asArray(u).join(' ').matchAll(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/g)].map(m=>m[1]);
+const fileUrl=f=>typeof f==='string'?f:(f instanceof Blob?URL.createObjectURL(f):'');
+function mediaNav(count,index,change){return count>1?`<div class="media-nav"><button type="button" data-dir="-1" aria-label="Previous">‹</button><span>${index+1} / ${count}</span><button type="button" data-dir="1" aria-label="Next">›</button></div>`:''}
 function open(i){
-  if(i===ITEMS.length)return openForm();
-  const it=ITEMS[i],ids=ytIds(it.youtube),tel=it.phone.replace(/[^\d+]/g,'');
-  dlg.innerHTML=`<button class="x" aria-label="Close">×</button>
-  <header><div class="pic"></div><h3>${esc(it.name)}</h3><p>POI-${i+1} · ${codeOf(it)}</p></header>
-  <section><h4>${ids.length>1?'Videos ('+ids.length+')':'Video'}</h4>${ids.length?`<iframe class="video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Video"></iframe><div class="thumbs" ${ids.length>1?'':'hidden'}>${ids.map((v,n)=>`<button data-id="${v}" aria-label="Video ${n+1}" style="background-image:url(https://i.ytimg.com/vi/${v}/mqdefault.jpg)"></button>`).join('')}</div>`:'<p>No video added yet.</p>'}</section>
-  <section><h4>Audio</h4><audio controls></audio><input type="file" accept="audio/*" aria-label="Upload audio"></section>
-  <section ${tel?'':'hidden'}><h4>Contact</h4><a href="tel:${tel}">Call</a><a href="mailto:${esc(it.email)}">Email</a><a href="https://wa.me/${tel.replace('+','')}" target="_blank" rel="noopener">WhatsApp</a></section>
-  <section ${it.location?'':'hidden'}><h4>Location</h4><iframe height="220" loading="lazy" title="Map" src="https://maps.google.com/maps?q=${encodeURIComponent(it.location)}&output=embed"></iframe></section>`;
-  bg(dlg.querySelector('.pic'),it.photo,i);
-  const thumbs=[...dlg.querySelectorAll('.thumbs button')];
-  const play=b=>{
-    dlg.querySelector('.video').src='https://www.youtube.com/embed/'+b.dataset.id;
-    thumbs.forEach(t=>t.setAttribute('aria-pressed',t===b));
-  };
-  thumbs.forEach(b=>b.onclick=()=>play(b));
-  if(thumbs[0])play(thumbs[0]);
-  if(it.key!==undefined){
-    const del=document.createElement('button');
-    del.className='btn'; del.textContent='Delete this slide';
-    del.onclick=async()=>{
-      if(del.textContent!=='Tap again to delete'){del.textContent='Tap again to delete';return}
-      try{await db('readwrite',st=>st.delete(it.key))}catch(e){}
-      ITEMS.splice(i,1);build();go(Math.max(0,i-1),true);dlg.close();
-    };
-    dlg.appendChild(del);
-  }
-  const au=dlg.querySelector('audio');
-  if(it.audio)au.src=it.audio;
-  dlg.querySelector('input').onchange=e=>{
-    const f=e.target.files[0]; if(f){it.audio=URL.createObjectURL(f);au.src=it.audio}
-  };
-  dlg.querySelector('.x').onclick=()=>dlg.close();
-  dlg.showModal(); dlg.scrollTop=0;
+ if(i===ITEMS.length)return openForm();if(!ITEMS[i])return;
+ const it=normalize(ITEMS[i]),videos=ytIds(it.youtube),audios=it.audio.map(fileUrl).filter(Boolean),photos=it.photos.map(fileUrl).filter(Boolean);
+ const phones=it.phones.map(x=>String(x).trim()).filter(Boolean),emails=it.emails.map(x=>String(x).trim()).filter(Boolean);
+ dlg.innerHTML=`<button class="x" aria-label="Close">×</button><header><div class="pic"></div><h3>${esc(it.name)}</h3><p>POI-${i+1} · ${codeOf(i)}</p></header>
+ <section><h4>Video</h4><div class="video-wrap">${videos.length?'<iframe class="video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Video"></iframe>':'<p>No video added yet.</p>'}</div>${mediaNav(videos.length,0)}</section>
+ <section><h4>Audio</h4><div class="audio-wrap">${audios.length?'<audio controls></audio>':'<p>No audio added yet.</p>'}</div>${mediaNav(audios.length,0)}</section>
+ <section><h4>Photo</h4><div class="photo-wrap">${photos.length?'<img class="photo-view" alt="Person photo">':'<p>No photo added yet.</p>'}</div>${mediaNav(photos.length,0)}</section>
+ <section><h4>Contact</h4><div class="contact-list">${phones.map(x=>`<a href="tel:${esc(x.replace(/[^\d+]/g,''))}">${esc(x)}</a>`).join('')}${emails.map(x=>`<a href="mailto:${esc(x)}">${esc(x)}</a>`).join('')}${!phones.length&&!emails.length?'<p>No contact added.</p>':''}</div></section>
+ <section ${it.location?'':'hidden'}><h4>Location</h4><iframe class="media-frame" height="220" loading="lazy" title="Map" src="https://maps.google.com/maps?q=${encodeURIComponent(it.location||'')}&output=embed"></iframe></section>`;
+ bg(dlg.querySelector('.pic'),it.photo,i);
+ function wireNav(sectionSelector,count,onChange){const sec=dlg.querySelector(sectionSelector),nav=sec.querySelector('.media-nav');if(!nav)return;let idx=0;const render=()=>{onChange(idx);nav.querySelector('span').textContent=`${idx+1} / ${count}`;nav.querySelector('[data-dir="-1"]').disabled=idx===0;nav.querySelector('[data-dir="1"]').disabled=idx===count-1};nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{idx=Math.max(0,Math.min(count-1,idx+Number(b.dataset.dir)));render()});render()}
+ wireNav('section:nth-of-type(1)',videos.length,n=>{const wrap=dlg.querySelector('.video-wrap');if(videos[n])wrap.innerHTML=`<iframe class="video" src="https://www.youtube.com/embed/${videos[n]}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Video ${n+1}"></iframe>`});
+ wireNav('section:nth-of-type(2)',audios.length,n=>{dlg.querySelector('.audio-wrap').innerHTML=`<audio controls src="${esc(audios[n])}"></audio>`});
+ wireNav('section:nth-of-type(3)',photos.length,n=>{dlg.querySelector('.photo-wrap').innerHTML=`<img class="photo-view" alt="Photo ${n+1}" src="${esc(photos[n])}">`});
+ if(it.key!==undefined){const del=document.createElement('button');del.className='btn';del.textContent='Delete this slide';del.onclick=async()=>{if(del.textContent!=='Tap again to delete'){del.textContent='Tap again to delete';return}try{await db('readwrite',st=>st.delete(it.key))}catch(e){}ITEMS.splice(i,1);refreshCodes();build();go(Math.max(0,i-1));dlg.close()};dlg.appendChild(del)}
+ dlg.querySelector('.x').onclick=()=>dlg.close();dlg.showModal();dlg.scrollTop=0
 }
-dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
-dlg.onclose=()=>{dlg.innerHTML='';last=performance.now()};
-
-/* ===== ADD MORE (saved in this browser) ===== */
-function db(mode,run){
-  return new Promise((ok,no)=>{
-    const r=indexedDB.open('tc-slides',1);
-    r.onupgradeneeded=()=>r.result.createObjectStore('s',{autoIncrement:true});
-    r.onerror=()=>no(r.error);
-    r.onsuccess=()=>{
-      const tx=r.result.transaction('s',mode), req=run(tx.objectStore('s'));
-      tx.oncomplete=()=>{r.result.close();ok(req.result)};
-      tx.onabort=()=>{r.result.close();no(tx.error)};
-    };
-  });
-}
-const hydrate=(d,key)=>{
-  const it={...d,key};
-  for(const f of ['photo','cover','audio']) it[f]=d[f]&&d[f].size?URL.createObjectURL(d[f]):'';
-  return it;
-};
+dlg.onclick=e=>{if(e.target===dlg)dlg.close()};dlg.onclose=()=>{dlg.innerHTML='';last=performance.now()};
+function db(mode,run){return new Promise((ok,no)=>{const r=indexedDB.open('darklake-poi-slides',2);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('s'))r.result.createObjectStore('s',{autoIncrement:true})};r.onerror=()=>no(r.error);r.onsuccess=()=>{const tx=r.result.transaction('s',mode),req=run(tx.objectStore('s'));tx.oncomplete=()=>{r.result.close();ok(req?.result)};tx.onabort=()=>{r.result.close();no(tx.error)}}})}
+const hydrate=(d,key)=>{const it={...d,key};it.photo=fileUrl(d.photo);it.cover=fileUrl(d.cover);it.audio=asArray(d.audio).map(fileUrl);it.photos=asArray(d.photos).map(fileUrl);return normalize(it)};
 function openForm(){
-  const field=(label,name,type,extra='')=>`<label>${label}<input name="${name}" type="${type}" ${extra}></label>`;
-  dlg.innerHTML=`<button class="x" aria-label="Close">×</button><header><h3>Add a new slide</h3></header><form>
-  ${field('Name','name','text','required')}
-  ${field('Profile picture','photo','file','accept="image/*"')}${field('Slide cover picture','cover','file','accept="image/*"')}
-  ${field('YouTube links (separate with spaces)','youtube','text')}${field('Audio file','audio','file','accept="audio/*"')}
-  ${field('Phone (with country code)','phone','tel')}${field('Email','email','email')}
-  ${field('Location (address)','location','text')}<button class="btn">Add slide</button></form>`;
-  dlg.querySelector('.x').onclick=()=>dlg.close();
-  dlg.querySelector('form').onsubmit=async e=>{
-    e.preventDefault();
-    const d=Object.fromEntries(new FormData(e.target));
-    d.code=newCode();
-    let key;
-    try{key=await db('readwrite',st=>st.add(d))}
-    catch(err){alert('Added, but this browser could not save it. It will disappear on refresh.')}
-    ITEMS.push(hydrate(d,key??-1));build();
-    dlg.close();go(ITEMS.length-1,true);
-  };
-  dlg.showModal(); dlg.scrollTop=0;
+ const field=(label,name,type,extra='')=>`<label>${label}<input name="${name}" type="${type}" ${extra}></label>`;
+ dlg.innerHTML=`<button class="x" aria-label="Close">×</button><header><h3>Add a new slide</h3><p>New profiles are named automatically; you can edit the name.</p></header><form>
+ ${field('Name','name','text',`value="Person ${ITEMS.length+1}" required`)}
+ ${field('Profile picture','photo','file','accept="image/*"')}${field('Slide cover picture','cover','file','accept="image/*"')}
+ ${field('YouTube links (one per line)','youtube','text','placeholder="https://youtu.be/..."')}
+ ${field('Audio files','audio','file','accept="audio/*" multiple')}${field('Photo files','photos','file','accept="image/*" multiple')}
+ <label>Phone numbers (one per line)<textarea name="phones" rows="3" placeholder="+880..."></textarea></label>
+ <label>Email addresses (one per line)<textarea name="emails" rows="3" placeholder="name@example.com"></textarea></label>
+ ${field('Location (address)','location','text')}<button class="btn">Add slide</button></form>`;
+ dlg.querySelector('.x').onclick=()=>dlg.close();dlg.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=e.target,d={};d.name=f.elements.name.value.trim()||`Person ${ITEMS.length+1}`;d.photo=f.elements.photo.files[0]||null;d.cover=f.elements.cover.files[0]||null;d.youtube=f.elements.youtube.value.split(/[\s,]+/).map(x=>x.trim()).filter(Boolean);d.audio=[...f.elements.audio.files];d.photos=[...f.elements.photos.files];d.phones=f.elements.phones.value.split(/\n+/).map(x=>x.trim()).filter(Boolean);d.emails=f.elements.emails.value.split(/\n+/).map(x=>x.trim()).filter(Boolean);d.location=f.elements.location.value.trim();let key;try{key=await db('readwrite',st=>st.add(d))}catch(err){alert('This browser could not save the profile. It will only remain until this page is refreshed.')}ITEMS.push(hydrate(d,key));refreshCodes();build();dlg.close();go(ITEMS.length-1)};
+ dlg.showModal();dlg.scrollTop=0
 }
-(async()=>{
-  try{
-    const keys=await db('readonly',st=>st.getAllKeys()), all=await db('readonly',st=>st.getAll());
-    all.forEach((d,i)=>ITEMS.push(hydrate(d,keys[i])));
-    build();
-  }catch(e){}
+(async()=>{try{const keys=await db('readonly',st=>st.getAllKeys()),all=await db('readonly',st=>st.getAll());all.forEach((d,i)=>ITEMS.push(hydrate(d,keys[i])));refreshCodes();build()}catch(e){}})();
+setInterval(()=>{const used=new Set(codes);codes=codes.map(old=>newCode(used));cards.forEach((c,i)=>{const em=c.querySelector('.meta em');if(em)em.textContent=codeOf(i)});if(dlg.open){const p=dlg.querySelector('header p');if(p){const m=p.textContent.match(/POI-(\d+)/);if(m)p.textContent=`POI-${m[1]} · ${codeOf(Number(m[1])-1)}`}}},700);
+requestAnimationFrame(tick)
 })();
-requestAnimationFrame(tick);
-})();
-
     </script>
-
-    <div class="video-feed" id="videoFeed" aria-label="DARKLAKE video solutions">
-      <div class="video-empty">Video transmissions will appear here</div>
-    </div>
-    <div class="deck" id="deck" aria-label="Solutions (tap to shuffle)">
-      <div class="card" data-pos="0"><div class="ico">✉</div><h3>Secure Communications</h3><p>Encrypted messaging and voice for teams that cannot afford a leak.</p></div>
-      <div class="card" data-pos="1"><div class="ico b">◎</div><h3>Threat Intelligence</h3><p>Detect, correlate and respond to hostile activity in real time.</p></div>
-      <div class="card" data-pos="2"><div class="ico g">▣</div><h3>Hardened Infrastructure</h3><p>Resilient, isolated systems engineered to keep running under pressure.</p></div>
-    </div>
-    <p class="deck-hint">Tap the card</p>
   </section>
 
   <section id="security" class="rv">
