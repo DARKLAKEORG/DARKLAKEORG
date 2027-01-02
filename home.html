@@ -735,7 +735,7 @@ img, video, iframe { max-width: 100%; }
     <style>
 
 #poiSliderRoot,#poiSliderRoot *,#poiSliderDialog,#poiSliderDialog *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,sans-serif;letter-spacing:normal;text-transform:none}
-#poiSliderRoot{position:relative;width:100%;overflow:hidden;color:#0a0a0a;background:radial-gradient(#0000001c 1.2px,#0000 1.6px) 0 0/10px 10px,#b4b2b1}
+#poiSliderRoot{position:relative;width:100%;overflow:hidden;color:#0a0a0a;background:radial-gradient(rgba(20,30,55,.16) 1.2px,transparent 1.6px) 0 0/10px 10px,linear-gradient(180deg,var(--c2),var(--c3))}
 #poiSliderRoot .stage{position:absolute;top:0;left:50%;width:540px;height:800px;transform-origin:top center;user-select:none;-webkit-user-select:none}
 #poiSliderRoot h2{position:absolute;top:24px;width:100%;text-align:center;font-size:42px;line-height:45px;letter-spacing:-1.4px;font-weight:650;color:#0a0a0a}
 #poiSliderRoot h2 span{display:block;color:#696867}
@@ -791,12 +791,14 @@ img, video, iframe { max-width: 100%; }
 
 /* Dark theme: convert the entire POI/Solutions canvas to a dark dotted surface. */
 [data-theme="dark"] #solutions{
-  background:#090a0e!important;
+  /* Match the navy-to-indigo gradient used by the surrounding dark pages. */
+  background:linear-gradient(180deg,var(--c2),var(--c3))!important;
   color:#f5f5f7;
 }
 [data-theme="dark"] #poiSliderRoot{
   color:#f5f5f7;
-  background:radial-gradient(rgba(255,255,255,.34) 1.2px,transparent 1.6px) 0 0/10px 10px,#090a0e!important;
+  /* Keep the dotted texture, invert only the dots, and retain the page gradient. */
+  background:radial-gradient(rgba(255,255,255,.34) 1.2px,transparent 1.6px) 0 0/10px 10px,linear-gradient(180deg,var(--c2),var(--c3))!important;
 }
 [data-theme="dark"] #poiSliderRoot h2{color:#f5f5f7}
 [data-theme="dark"] #poiSliderRoot h2 span{color:#a7a7ad}
